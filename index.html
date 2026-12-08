@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Meu Negócio IA | Assistente Inteligente para Lojas & Empresas</title>
+    <title>Meu Negócio IA | Assistente Pessoal do Seu Negócio</title>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
@@ -25,12 +25,6 @@
             --warning: #ea580c;
             --warning-light: #fff7ed;
 
-            --info: #d97706;
-            --info-light: #fffbeb;
-
-            --purple: #7c3aed;
-            --purple-light: #f5f3ff;
-
             --danger: #dc2626;
             --danger-light: #fef2f2;
 
@@ -46,7 +40,7 @@
 
         .app-container { display: flex; width: 100%; min-height: 100vh; }
 
-        /* SIDEBAR (MENU LATERAL) */
+        /* SIDEBAR (MENU LATERAL - DENTRO DOS TRÊS PONTOS / MENU) */
         .sidebar {
             width: var(--sidebar-width);
             background: var(--bg-sidebar);
@@ -55,13 +49,12 @@
             flex-direction: column;
             padding: 24px 16px;
             position: relative;
-            z-index: 10;
+            z-index: 100;
         }
 
         .sidebar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; padding: 0 8px; }
         .sidebar-title { font-size: 1.1rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
         .sidebar-title span { color: var(--primary); }
-        .menu-toggle-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-sub); display: flex; align-items: center; }
 
         .sidebar-nav { display: flex; flex-direction: column; gap: 6px; flex: 1; }
         .nav-item {
@@ -85,185 +78,154 @@
         .nav-item-settings { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
 
         /* ÁREA CENTRAL */
-        .main-content { flex: 1; display: flex; flex-direction: column; padding: 24px 36px; max-width: 1280px; margin: 0 auto; width: 100%; position: relative; }
+        .main-content { flex: 1; display: flex; flex-direction: column; padding: 20px 28px; max-width: 1000px; margin: 0 auto; width: 100%; position: relative; }
 
-        /* BARRA SUPERIOR */
-        .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; gap: 20px; }
-        .search-box { display: flex; align-items: center; gap: 10px; background: var(--bg-card); border: 1px solid var(--border); padding: 10px 16px; border-radius: 30px; width: 340px; box-shadow: var(--shadow); }
-        .search-box input { border: none; background: none; outline: none; width: 100%; font-size: 0.85rem; color: var(--text-main); }
-        .search-box svg { width: 18px; height: 18px; fill: var(--text-muted); }
+        /* NOVO HEADER BAR (OLÁ MANOEL + SININHO DO LADO E TRES PONTOS NA DIREITA) */
+        .header-bar-clean { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; width: 100%; }
+        .header-left-user { display: flex; align-items: center; gap: 10px; }
 
-        .header-user-area { display: flex; align-items: center; gap: 16px; }
+        .user-dropdown-clean { display: flex; align-items: center; gap: 10px; cursor: pointer; background: var(--bg-card); border: 1px solid var(--border); padding: 6px 14px 6px 6px; border-radius: 30px; box-shadow: var(--shadow); }
+        .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: #2563eb; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; }
+        .user-name-label { font-size: 0.88rem; font-weight: 800; color: var(--text-main); }
+
         .icon-badge-btn { position: relative; background: var(--bg-card); border: 1px solid var(--border); width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-sub); box-shadow: var(--shadow); transition: 0.2s; }
         .icon-badge-btn:hover { border-color: var(--primary); color: var(--primary); }
 
-        .user-dropdown { display: flex; align-items: center; gap: 10px; cursor: pointer; background: var(--bg-card); border: 1px solid var(--border); padding: 6px 14px 6px 6px; border-radius: 30px; box-shadow: var(--shadow); }
-        .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: #3b82f6; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; }
-        .user-info { display: flex; flex-direction: column; text-align: left; }
-        .user-info .name { font-size: 0.82rem; font-weight: 700; color: var(--text-main); }
+        .menu-dots-btn { background: var(--bg-card); border: 1px solid var(--border); width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; cursor: pointer; color: var(--text-main); box-shadow: var(--shadow); transition: 0.2s; }
+        .menu-dots-btn:hover { border-color: var(--primary); color: var(--primary); }
 
-        /* TELA INTERATIVA DO ASSISTENTE IA */
+        /* HERO ASSISTENTE */
         .ai-assistant-hero {
-            background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+            background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: 28px;
-            padding: 32px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+            padding: 28px 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.04);
             text-align: center;
-            margin-bottom: 28px;
-            position: relative;
+            margin-bottom: 20px;
         }
 
         .ai-avatar-pulse {
-            width: 76px;
-            height: 76px;
+            width: 72px;
+            height: 72px;
             border-radius: 50%;
             background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
             color: #fff;
-            font-size: 2rem;
+            font-size: 2.2rem;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 0 auto 14px;
+            margin: 0 auto 12px;
             box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4);
             animation: pulse-ring 2s infinite;
         }
         @keyframes pulse-ring {
             0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
-            70% { box-shadow: 0 0 0 20px rgba(37, 99, 235, 0); }
+            70% { box-shadow: 0 0 0 18px rgba(37, 99, 235, 0); }
             100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
         }
 
-        .ai-greeting-title { font-size: 1.7rem; font-weight: 800; color: var(--text-main); margin-bottom: 6px; }
-        .ai-greeting-sub { font-size: 0.9rem; color: var(--text-sub); margin-bottom: 24px; font-weight: 500; }
+        .ai-greeting-title { font-size: 1.6rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px; }
+        .ai-greeting-sub { font-size: 0.88rem; color: var(--text-sub); margin-bottom: 20px; font-weight: 500; }
 
-        .ai-hero-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 720px; margin: 0 auto 24px; }
+        /* BOTOES HERO LADO A LADO (SIDE-BY-SIDE) */
+        .ai-hero-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 680px; margin: 0 auto; }
         .hero-btn {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 16px;
-            padding: 22px;
-            border-radius: 24px;
+            gap: 12px;
+            padding: 18px 14px;
+            border-radius: 20px;
             border: 2px solid var(--border);
             background: var(--bg-card);
             cursor: pointer;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.06);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.04);
             transition: all 0.2s ease;
         }
-        .hero-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 35px rgba(0,0,0,0.12); }
+        .hero-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,0.08); }
         .hero-btn-voice { border-color: var(--primary); background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%); }
         .hero-btn-camera { border-color: var(--success); background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%); }
 
         .hero-icon-wrapper {
-            width: 52px;
-            height: 52px;
-            border-radius: 16px;
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.7rem;
+            font-size: 1.5rem;
             flex-shrink: 0;
         }
-        .hero-btn-voice .hero-icon-wrapper { background: var(--primary); color: #fff; box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35); }
-        .hero-btn-camera .hero-icon-wrapper { background: var(--success); color: #fff; box-shadow: 0 6px 20px rgba(22, 163, 74, 0.35); }
+        .hero-btn-voice .hero-icon-wrapper { background: var(--primary); color: #fff; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3); }
+        .hero-btn-camera .hero-icon-wrapper { background: var(--success); color: #fff; box-shadow: 0 4px 15px rgba(22, 163, 74, 0.3); }
 
         .hero-text-block { text-align: left; }
-        .hero-text-block .title { font-size: 1.15rem; font-weight: 800; color: var(--text-main); }
-        .hero-text-block .subtitle { font-size: 0.78rem; color: var(--text-sub); margin-top: 3px; font-weight: 600; }
+        .hero-text-block .title { font-size: 0.98rem; font-weight: 800; color: var(--text-main); }
+        .hero-text-block .subtitle { font-size: 0.72rem; color: var(--text-sub); margin-top: 2px; font-weight: 600; }
 
-        .chip-action {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            padding: 10px 16px;
-            border-radius: 30px;
-            font-size: 0.8rem;
-            font-weight: 700;
-            color: var(--primary-dark);
-            cursor: pointer;
-            transition: all 0.2s ease;
-            box-shadow: var(--shadow);
-        }
-        .chip-action:hover {
-            border-color: var(--primary);
-            background: var(--primary-light);
-            transform: translateY(-2px);
-        }
-
-        /* METRICAS */
-        .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
-        .metric-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 20px;
-            box-shadow: var(--shadow);
-            display: flex;
-            flex-direction: column;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .metric-card:hover { transform: translateY(-2px); }
-
-        .metric-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-        .metric-icon-box { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
-
-        .metric-vendas .metric-icon-box { background: var(--primary-light); color: var(--primary); }
-        .metric-estoque .metric-icon-box { background: var(--success-light); color: var(--success); }
-        .metric-clientes .metric-icon-box { background: var(--warning-light); color: var(--warning); }
-        .metric-financeiro .metric-icon-box { background: var(--purple-light); color: var(--purple); }
-
-        .metric-title { font-size: 0.85rem; font-weight: 700; color: var(--text-sub); }
-        .metric-val { font-size: 1.45rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px; }
-
-        .metric-vendas .metric-val { color: var(--primary); }
-        .metric-estoque .metric-val { color: var(--success); }
-        .metric-clientes .metric-val { color: var(--warning); }
-        .metric-financeiro .metric-val { color: var(--purple); }
-
-        .metric-footer { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
-
-        /* CATALOGO POR CATEGORIAS NA TELA DE VENDAS */
-        .category-group-box { margin-bottom: 24px; text-align: left; }
-        .category-group-title { font-size: 0.95rem; font-weight: 800; color: var(--primary-dark); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--primary-light); padding-bottom: 6px; }
-
-        .product-catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
-        .product-item-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 14px;
-            box-shadow: var(--shadow);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            transition: 0.2s;
-        }
-        .product-item-card:hover { border-color: var(--primary); }
-        .product-item-name { font-weight: 800; font-size: 0.88rem; color: var(--text-main); margin-bottom: 4px; }
-        .product-item-price { font-size: 1.05rem; font-weight: 800; color: var(--success); margin-bottom: 8px; }
-        .product-item-stock { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; margin-bottom: 10px; }
-
-        .btn-add-cart { background: var(--primary); color: #fff; border: none; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 0.78rem; cursor: pointer; transition: 0.2s; }
-        .btn-add-cart:hover { background: var(--primary-dark); }
-
-        /* CHATBOT ASSISTENTE IA */
-        .section-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 24px; padding: 24px; box-shadow: var(--shadow); margin-bottom: 24px; }
-        .section-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-        .section-card-title { font-size: 1rem; font-weight: 800; color: var(--text-main); }
-
-        .ai-chat-box { display: flex; flex-direction: column; height: 300px; }
-        .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 6px; margin-bottom: 12px; }
-        .chat-bubble { max-width: 85%; padding: 12px 16px; border-radius: 16px; font-size: 0.88rem; line-height: 1.45; }
+        /* CHATBOT ASSISTENTE DE VOZ SOBE PARA O CENTRO DO APP */
+        .section-card-chat { background: var(--bg-card); border: 1px solid var(--border); border-radius: 24px; padding: 20px; box-shadow: var(--shadow); margin-bottom: 20px; display: flex; flex-direction: column; height: 380px; }
+        .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 6px; margin-bottom: 16px; }
+        .chat-bubble { max-width: 85%; padding: 12px 16px; border-radius: 18px; font-size: 0.88rem; line-height: 1.45; }
         .chat-bubble-ai { background: var(--primary-light); color: var(--primary-dark); align-self: flex-start; border-bottom-left-radius: 4px; font-weight: 600; }
         .chat-bubble-user { background: var(--primary); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
 
-        .chat-input-row { display: flex; gap: 10px; }
-        .chat-input-row input { flex: 1; background: var(--bg-page); border: 1px solid var(--border); padding: 12px 16px; border-radius: 14px; outline: none; font-size: 0.88rem; }
-        .chat-send-btn { background: var(--primary); color: #fff; border: none; padding: 0 20px; border-radius: 14px; font-weight: 800; cursor: pointer; transition: 0.2s; }
-        .chat-send-btn:hover { background: var(--primary-dark); }
+        /* BARRA DE ENTRADA ESTILO WHATSAPP (IDÊNTICA À IMAGEM 3 DO USUÁRIO) */
+        .whatsapp-input-bar {
+            display: flex;
+            align-items: center;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            padding: 8px 14px;
+            border-radius: 35px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.06);
+            gap: 10px;
+        }
 
-        /* TABELAS & SEÇÕES OCULTAS */
+        .whatsapp-icon-btn {
+            background: none;
+            border: none;
+            font-size: 1.35rem;
+            cursor: pointer;
+            color: var(--text-sub);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            transition: 0.2s;
+        }
+        .whatsapp-icon-btn:hover { background: var(--bg-page); color: var(--primary); }
+
+        .whatsapp-text-input {
+            flex: 1;
+            border: none;
+            background: none;
+            outline: none;
+            font-size: 0.9rem;
+            color: var(--text-main);
+        }
+
+        .whatsapp-mic-btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+            transition: 0.2s;
+        }
+        .whatsapp-mic-btn:hover { transform: scale(1.05); background: var(--primary-dark); }
+
+        /* SEÇÕES OCULTAS */
         .page-section { display: none; }
         .page-section.active { display: block; }
 
@@ -277,7 +239,7 @@
 
         .empty-state { text-align: center; padding: 28px 16px; color: var(--text-muted); font-size: 0.85rem; }
 
-        /* MODAIS / DIÁLOGOS CUSTOMIZADOS (SEM MOSTRAR URL NO PROMPT) */
+        /* MODAIS */
         .modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); align-items: center; justify-content: center; z-index: 2000; padding: 20px; }
         .modal.active { display: flex; }
         .modal-box { background: var(--bg-card); border-radius: 28px; padding: 32px; max-width: 480px; width: 100%; text-align: center; border: 1px solid var(--border); box-shadow: 0 25px 60px rgba(0,0,0,0.18); }
@@ -300,18 +262,25 @@
         .form-group { text-align: left; margin-bottom: 16px; }
         .form-group label { font-size: 0.82rem; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 6px; }
         .form-input { width: 100%; background: var(--bg-page); border: 1px solid var(--border); padding: 12px 14px; border-radius: 12px; color: var(--text-main); font-size: 0.88rem; outline: none; }
-        .form-input:focus { border-color: var(--primary); }
 
-        /* RESPONSIVIDADE */
-        @media (max-width: 900px) {
-            .app-container { flex-direction: column; }
-            .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); padding: 16px; }
-            .sidebar-nav { flex-direction: row; overflow-x: auto; }
-            .main-content { padding: 20px 16px; }
-            .metrics-grid { grid-template-columns: 1fr 1fr; }
-            .ai-hero-buttons { grid-template-columns: 1fr; }
-            .search-box { width: 100%; }
-            .header-bar { flex-direction: column; align-items: stretch; }
+        .category-group-box { margin-bottom: 24px; text-align: left; }
+        .category-group-title { font-size: 0.95rem; font-weight: 800; color: var(--primary-dark); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--primary-light); padding-bottom: 6px; }
+        .product-catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+        .product-item-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; justify-content: space-between; }
+        .product-item-name { font-weight: 800; font-size: 0.88rem; color: var(--text-main); margin-bottom: 4px; }
+        .product-item-price { font-size: 1.05rem; font-weight: 800; color: var(--success); margin-bottom: 8px; }
+        .product-item-stock { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; margin-bottom: 10px; }
+        .btn-add-cart { background: var(--primary); color: #fff; border: none; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
+
+        @media (max-width: 768px) {
+            .sidebar { position: fixed; inset: 0 auto 0 0; display: none; }
+            .sidebar.open { display: flex; }
+            .main-content { padding: 16px; }
+            .ai-hero-buttons { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .hero-btn { padding: 14px 10px; }
+            .hero-icon-wrapper { width: 38px; height: 38px; font-size: 1.2rem; }
+            .hero-text-block .title { font-size: 0.85rem; }
+            .hero-text-block .subtitle { font-size: 0.65rem; }
         }
     </style>
 </head>
@@ -325,22 +294,22 @@
 
             <div class="form-group">
                 <label for="onboard-user-name">Seu Nome:</label>
-                <input type="text" id="onboard-user-name" class="form-input" placeholder="Ex: José da Silva">
+                <input type="text" id="onboard-user-name" class="form-input" placeholder="Ex: Manoel">
             </div>
 
             <div class="form-group">
                 <label for="onboard-store-name">Nome da sua Loja ou Negócio:</label>
-                <input type="text" id="onboard-store-name" class="form-input" placeholder="Ex: Perfumaria do José">
+                <input type="text" id="onboard-store-name" class="form-input" placeholder="Ex: M.M.Informatica">
             </div>
 
             <button class="btn-modal-action btn-modal-primary" onclick="completeOnboarding()">🚀 Entrar & Ativar Assistente IA</button>
         </div>
     </div>
 
-    <!-- MODAL FORMULARIO NOVO CLIENTE (SEM MOSTRAR URL DO NAVEGADOR) -->
+    <!-- MODAL FORMULARIO NOVO CLIENTE -->
     <div id="modal-add-client" class="modal">
         <div class="modal-box">
-            <h3 style="font-size:1.2rem; font-weight:800; margin-bottom:14px;" id="client-modal-title">🏪 Assistente — Novo Cliente</h3>
+            <h3 style="font-size:1.2rem; font-weight:800; margin-bottom:14px;">🏪 Assistente — Novo Cliente</h3>
 
             <div class="form-group">
                 <label for="client-name-input">Nome do Cliente:</label>
@@ -365,7 +334,7 @@
     <!-- MODAL FORMULARIO NOVO PRODUTO -->
     <div id="modal-add-product" class="modal">
         <div class="modal-box">
-            <h3 style="font-size:1.2rem; font-weight:800; margin-bottom:14px;" id="prod-modal-title">🏪 Assistente — Adicionar Produto ao Estoque</h3>
+            <h3 style="font-size:1.2rem; font-weight:800; margin-bottom:14px;">🏪 Assistente — Adicionar Produto ao Estoque</h3>
 
             <div class="form-group">
                 <label for="prod-name-input">Nome do Produto:</label>
@@ -399,10 +368,10 @@
         </div>
     </div>
 
-    <!-- MODAL VENDER PRODUTO PARA CLIENTE (SEM MOSTRAR URL DO NAVEGADOR) -->
+    <!-- MODAL VENDER PRODUTO -->
     <div id="modal-sell-product" class="modal">
         <div class="modal-box">
-            <h3 style="font-size:1.2rem; font-weight:800; margin-bottom:14px;" id="sell-modal-title">🏪 Assistente — Vender Produto</h3>
+            <h3 style="font-size:1.2rem; font-weight:800; margin-bottom:14px;">🏪 Assistente — Vender Produto</h3>
             <p style="font-size:0.85rem; color:var(--primary); font-weight:700; margin-bottom:16px;" id="sell-modal-info">Produto selecionado...</p>
 
             <div class="form-group">
@@ -429,7 +398,7 @@
         </div>
     </div>
 
-    <!-- MODAL CAMERA OCR SCANNER COM TESSERACT.JS -->
+    <!-- MODAL CAMERA OCR SCANNER -->
     <div id="modal-camera" class="modal">
         <div class="modal-box">
             <h3>📷 Escanear Documento ou Produto</h3>
@@ -458,11 +427,11 @@
 
     <div class="app-container">
 
-        <!-- SIDEBAR (MENU LATERAL) -->
-        <aside class="sidebar">
+        <!-- SIDEBAR (DRAWER / MENU LATERAL) -->
+        <aside class="sidebar" id="app-sidebar">
             <div class="sidebar-header">
-                <div class="sidebar-title">Menu <span>Lateral</span></div>
-                <button class="menu-toggle-btn" title="Menu">☰</button>
+                <div class="sidebar-title">Menu <span>Assistente</span></div>
+                <button class="menu-dots-btn" style="width:32px; height:32px; font-size:1rem;" onclick="toggleSidebarMenu()">✕</button>
             </div>
 
             <nav class="sidebar-nav">
@@ -505,42 +474,40 @@
         <!-- CONTEÚDO CENTRAL -->
         <main class="main-content">
 
-            <!-- HEADER BAR -->
-            <header class="header-bar">
-                <div class="search-box">
-                    <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-                    <input type="text" id="global-search" aria-label="Pesquisar" placeholder="Pesquisar vendas, clientes, produtos..." onkeyup="handleGlobalSearch(this.value)">
-                </div>
+            <!-- NOVO HEADER BAR (OLÁ MANOEL + SININHO DO LADO E TRES PONTOS/MENU NA DIREITA) -->
+            <header class="header-bar-clean">
+                <div class="header-left-user">
+                    <div class="user-dropdown-clean" onclick="showTab('config')">
+                        <div class="user-avatar" id="user-initials">M</div>
+                        <span class="user-name-label" id="user-display-name">Olá, Manoel</span>
+                    </div>
 
-                <div class="header-user-area">
                     <button class="icon-badge-btn" onclick="showTab('alertas')" title="Alertas">
                         🔔
                     </button>
-
-                    <div class="user-dropdown" onclick="showTab('config')">
-                        <div class="user-avatar" id="user-initials">U</div>
-                        <div class="user-info">
-                            <span class="name" id="user-display-name">Olá, Usuário</span>
-                        </div>
-                    </div>
                 </div>
+
+                <button class="menu-dots-btn" onclick="toggleSidebarMenu()" title="Menu de Opções">
+                    ⋮
+                </button>
             </header>
 
             <!-- ================= TELA PRINCIPAL: ASSISTENTE IA ================= -->
             <section id="sec-assistant" class="page-section active">
 
+                <!-- HERO ASSISTENTE -->
                 <div class="ai-assistant-hero">
                     <div class="ai-avatar-pulse">🤖</div>
-                    <h2 class="ai-greeting-title">Olá, <span id="welcome-user-name">Usuário</span>!</h2>
-                    <p class="ai-greeting-sub">Sou o assistente inteligente da <strong id="welcome-store-name">Sua Loja</strong>. O que vamos fazer agora?</p>
+                    <h2 class="ai-greeting-title">Olá, <span id="welcome-user-name">Manoel</span>!</h2>
+                    <p class="ai-greeting-sub">Sou o assistente inteligente da <strong id="welcome-store-name">M.M.Informatica</strong>. O que vamos fazer agora?</p>
 
-                    <!-- BOTOES HERO IA (FALAR E TIRAR FOTO) -->
+                    <!-- BOTOES HERO LADO A LADO -->
                     <div class="ai-hero-buttons">
                         <button class="hero-btn hero-btn-voice" onclick="startVoiceAssistant()">
                             <span class="hero-icon-wrapper">🎤</span>
                             <span class="hero-text-block">
                                 <span class="title">FALAR POR VOZ</span>
-                                <span class="subtitle">Clique e dite suas vendas, compras ou faça perguntas</span>
+                                <span class="subtitle">Clique e dite suas vendas ou compras</span>
                             </span>
                         </button>
 
@@ -548,86 +515,39 @@
                             <span class="hero-icon-wrapper">📷</span>
                             <span class="hero-text-block">
                                 <span class="title">ESCANEAR / FOTO</span>
-                                <span class="subtitle">Tire foto de notas, boletos ou listas de produtos</span>
+                                <span class="subtitle">Tire foto de notas, boletos ou recibos</span>
                             </span>
                         </button>
                     </div>
-
-                    <!-- SUGESTÕES RÁPIDAS COM RESPOSTA EM VOZ -->
-                    <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
-                        <button class="chip-action" onclick="processAICommand('Adicionar para o João no carrinho uma blusa e um perfume rosa')">🛒 Adicionar ao Carrinho do João</button>
-                        <button class="chip-action" onclick="processAICommand('Quanto vendi hoje?')">📊 Quanto vendi hoje?</button>
-                        <button class="chip-action" onclick="processAICommand('Quem me deve?')">👥 Quem me deve?</button>
-                        <button class="chip-action" onclick="showTab('vendas')">🛒 Abrir Catálogo por Categorias</button>
-                    </div>
                 </div>
 
-                <!-- CARDS DE RESUMO DO NEGÓCIO -->
-                <div class="metrics-grid">
-                    <div class="metric-card metric-vendas" onclick="showTab('vendas')">
-                        <div class="metric-card-header">
-                            <div class="metric-icon-box">🛒</div>
-                            <div class="metric-title">Vendas</div>
+                <!-- CHATBOT CONVERSACIONAL ESTILO WHATSAPP (SUBIDO PARA O CENTRO DO APP) -->
+                <div class="section-card-chat">
+                    <div class="chat-messages" id="chat-messages">
+                        <div class="chat-bubble chat-bubble-ai" id="chat-welcome-msg">
+                            Olá Manoel! O que deseja registrar no seu negócio hoje? Você pode ditar por voz, enviar uma foto ou digitar uma mensagem abaixo!
                         </div>
-                        <div class="metric-val" id="metric-sales-val">R$ 0,00</div>
-                        <div class="metric-footer">Catálogo & Histórico →</div>
                     </div>
 
-                    <div class="metric-card metric-estoque" onclick="showTab('estoque')">
-                        <div class="metric-card-header">
-                            <div class="metric-icon-box">📦</div>
-                            <div class="metric-title">Estoque</div>
-                        </div>
-                        <div class="metric-val" id="metric-stock-val">0</div>
-                        <div class="metric-footer">Produtos em estoque →</div>
-                    </div>
+                    <!-- BARRA DE MENSAGEM ESTILO WHATSAPP (IDÊNTICA À IMAGEM DO USUÁRIO) -->
+                    <div class="whatsapp-input-bar">
+                        <button class="whatsapp-icon-btn" onclick="openCameraScanner()" title="Anexar Foto / Escanear Documento">
+                            📎
+                        </button>
 
-                    <div class="metric-card metric-clientes" onclick="showTab('clientes')">
-                        <div class="metric-card-header">
-                            <div class="metric-icon-box">👥</div>
-                            <div class="metric-title">Clientes</div>
-                        </div>
-                        <div class="metric-val" id="metric-clients-val">0</div>
-                        <div class="metric-footer">Clientes cadastrados →</div>
-                    </div>
+                        <input type="text" id="chat-input" class="whatsapp-text-input" aria-label="Digite uma mensagem para o assistente" placeholder="Digite uma mensagem..." onkeydown="if(event.key==='Enter') sendChatMessage()">
 
-                    <div class="metric-card metric-financeiro" onclick="showTab('receber')">
-                        <div class="metric-card-header">
-                            <div class="metric-icon-box">📄</div>
-                            <div class="metric-title">Financeiro</div>
-                        </div>
-                        <div class="metric-val" id="metric-finance-val">R$ 0,00</div>
-                        <div class="metric-footer">Contas a receber →</div>
-                    </div>
-                </div>
-
-                <!-- CHATBOT CONVERSACIONAL COM RESPOSTA FALADA -->
-                <div class="section-card">
-                    <div class="section-card-header">
-                        <div class="section-card-title">💬 Conversa com o Assistente de Voz</div>
-                        <span style="font-size:0.75rem; color:var(--success); font-weight:700;">● Resposta por Áudio Ativa</span>
-                    </div>
-
-                    <div class="ai-chat-box">
-                        <div class="chat-messages" id="chat-messages">
-                            <div class="chat-bubble chat-bubble-ai" id="chat-welcome-msg">
-                                Olá! O que deseja registrar no seu negócio hoje?
-                            </div>
-                        </div>
-
-                        <div class="chat-input-row">
-                            <input type="text" id="chat-input" aria-label="Digite ou pergunte algo ao assistente" placeholder="Digite seu comando (ex: 'Para o João adiciona uma blusa e perfume rosa')..." onkeydown="if(event.key==='Enter') sendChatMessage()">
-                            <button class="chat-send-btn" onclick="sendChatMessage()">Enviar</button>
-                        </div>
+                        <button class="whatsapp-mic-btn" onclick="startVoiceAssistant()" title="Falar por Voz">
+                            🎤
+                        </button>
                     </div>
                 </div>
 
             </section>
 
-            <!-- ================= SEÇÃO: VENDAS & CATÁLOGO POR CATEGORIAS ================= -->
+            <!-- ================= SEÇÃO: VENDAS ================= -->
             <section id="sec-vendas" class="page-section">
 
-                <!-- CATÁLOGO SEPARADO POR CATEGORIAS PARA VENDA RÁPIDA -->
                 <div class="section-card">
                     <div class="section-card-header">
                         <div class="section-card-title">🛍️ Catálogo de Produtos para Venda (Separado por Categoria)</div>
@@ -635,7 +555,7 @@
                     </div>
 
                     <div id="vendas-category-catalog-container">
-                        <div class="empty-state">Nenhum produto cadastrado no estoque ainda. Adicione produtos no estoque ou use a câmera/voz para preencher o catálogo!</div>
+                        <div class="empty-state">Nenhum produto no estoque. Adicione produtos pelo botão "+ Adicionar ao Estoque" ou tirando uma foto da Nota Fiscal!</div>
                     </div>
                 </div>
 
@@ -816,8 +736,8 @@
 
 <script>
     let storeData = {
-        userName: "",
-        storeName: "",
+        userName: "Manoel",
+        storeName: "M.M.Informatica",
         sales: [],
         products: [],
         clients: [],
@@ -834,7 +754,7 @@
             document.getElementById('modal-onboarding').classList.add('active');
         } else {
             renderDashboard();
-            speakVoiceResponse(`Olá ${storeData.userName}! Sou o assistente da ${storeData.storeName}. O que deseja fazer hoje?`);
+            speakVoiceResponse(`Olá ${storeData.userName}! Sou o assistente da ${storeData.storeName}. O que vamos fazer hoje?`);
         }
     });
 
@@ -850,12 +770,20 @@
         renderDashboard();
     }
 
-    function completeOnboarding() {
-        const uName = document.getElementById('onboard-user-name').value.trim();
-        const sName = document.getElementById('onboard-store-name').value.trim();
+    function toggleSidebarMenu() {
+        const sb = document.getElementById('app-sidebar');
+        if (sb) {
+            if (sb.style.display === 'flex') {
+                sb.style.display = 'none';
+            } else {
+                sb.style.display = 'flex';
+            }
+        }
+    }
 
-        if (!uName) return alert("Por favor, digite seu nome.");
-        if (!sName) return alert("Por favor, digite o nome da sua loja ou negócio.");
+    function completeOnboarding() {
+        const uName = document.getElementById('onboard-user-name').value.trim() || "Manoel";
+        const sName = document.getElementById('onboard-store-name').value.trim() || "M.M.Informatica";
 
         storeData.userName = uName;
         storeData.storeName = sName;
@@ -865,7 +793,7 @@
         speakVoiceResponse(`Cadastro concluído com sucesso, ${uName}! Como posso ajudar a ${sName} hoje?`);
     }
 
-    // ---- SINTETIZADOR DE VOZ (TEXT-TO-SPEECH) ----
+    // ---- SINTETIZADOR DE VOZ ----
     function speakVoiceResponse(text) {
         if ('speechSynthesis' in window) {
             window.speechSynthesis.cancel();
@@ -876,7 +804,7 @@
         }
     }
 
-    // ---- RECONHECIMENTO DE VOZ INTERATIVO (SPEECH TO TEXT) ----
+    // ---- RECONHECIMENTO DE VOZ ----
     function startVoiceAssistant() {
         document.getElementById('modal-voice-listening').classList.add('active');
         document.getElementById('voice-transcript-text').innerText = "🎧 Ouvindo seu comando...";
@@ -884,7 +812,7 @@
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {
             closeModal('modal-voice-listening');
-            const cmd = prompt("🎤 Digite seu comando para a IA:\nEx: 'Para o João adiciona uma blusa e um perfume rosa no carrinho'");
+            const cmd = prompt("🎤 Digite seu comando para a IA:");
             if (cmd) processAICommand(cmd);
             return;
         }
@@ -909,13 +837,11 @@
         };
     }
 
-    // ---- PROCESSADOR DE COMANDOS INTELIGENTE (COM CARRINHO POR CLIENTE) ----
+    // ---- PROCESSADOR DE COMANDOS INTELIGENTE ----
     function processAICommand(text) {
         const lower = text.toLowerCase();
         addChatBubble(text, 'user');
 
-        // 1. Comando de adicionar produtos ao carrinho de um cliente específico
-        // Ex: "Para o João adiciona uma blusa e um perfume rosa"
         if (lower.includes("para o ") || lower.includes("para a ") || lower.includes("no carrinho") || lower.includes("lista de compra")) {
             let clientName = "Cliente";
             const matchClient = lower.match(/(?:para o|para a|cliente)\s+([a-zA-záàâãéèêíïóôõöúçñ]+)/i);
@@ -923,35 +849,18 @@
                 clientName = matchClient[1].charAt(0).toUpperCase() + matchClient[1].slice(1);
             }
 
-            // Tenta identificar produtos
             let itemsAdded = [];
             let totalAmount = 0;
 
-            if (lower.includes("blusa") || lower.includes("camisa")) {
-                itemsAdded.push("1x Blusa");
-                totalAmount += 89.90;
-            }
-            if (lower.includes("perfume rosa") || lower.includes("perfume")) {
-                itemsAdded.push("1x Perfume Rosa");
-                totalAmount += 150.00;
-            }
-            if (lower.includes("perfume azul")) {
-                itemsAdded.push("1x Perfume Azul");
-                totalAmount += 150.00;
-            }
-            if (lower.includes("calça")) {
-                itemsAdded.push("1x Calça");
-                totalAmount += 120.00;
-            }
+            if (lower.includes("blusa") || lower.includes("camisa")) { itemsAdded.push("1x Blusa"); totalAmount += 89.90; }
+            if (lower.includes("perfume rosa") || lower.includes("perfume")) { itemsAdded.push("1x Perfume Rosa"); totalAmount += 150.00; }
+            if (lower.includes("perfume azul")) { itemsAdded.push("1x Perfume Azul"); totalAmount += 150.00; }
+            if (lower.includes("calça")) { itemsAdded.push("1x Calça"); totalAmount += 120.00; }
 
-            if (itemsAdded.length === 0) {
-                itemsAdded.push("1x Item solicitado");
-                totalAmount = 100.00;
-            }
+            if (itemsAdded.length === 0) { itemsAdded.push("1x Item solicitado"); totalAmount = 100.00; }
 
             const itemsStr = itemsAdded.join(' e ');
 
-            // Garante que o cliente existe
             let existingClient = storeData.clients.find(c => c.name.toLowerCase().includes(clientName.toLowerCase()));
             if (!existingClient) {
                 existingClient = { id: Date.now(), name: clientName, phone: "-", email: "-", due: totalAmount };
@@ -960,7 +869,6 @@
                 existingClient.due += totalAmount;
             }
 
-            // Adiciona venda/carrinho
             storeData.sales.push({
                 id: Date.now(),
                 client: clientName,
@@ -1010,7 +918,6 @@
         }
     }
 
-    // ---- ADICIONAR PRODUTO DIRETO DO CATÁLOGO DE VENDAS (SEM MOSTRAR URL) ----
     let currentSellingProduct = null;
 
     function addProductToSaleCart(prodName, prodPrice) {
@@ -1033,7 +940,6 @@
             status: "Recebido"
         });
 
-        // Abate do estoque
         const prodInStock = storeData.products.find(p => p.name.toLowerCase() === currentSellingProduct.name.toLowerCase());
         if (prodInStock && prodInStock.stock > 0) {
             prodInStock.stock -= 1;
@@ -1044,7 +950,6 @@
         speakVoiceResponse(`${currentSellingProduct.name} vendido para ${clientName} com sucesso!`);
     }
 
-    // ---- CÂMERA & PROCESSAMENTO OCR ----
     function openCameraScanner() {
         document.getElementById('modal-camera').classList.add('active');
         document.getElementById('ocr-status-container').style.display = 'none';
@@ -1152,7 +1057,7 @@
 
     function confirmOCRToPayables() {
         const totalInvoice = tempOCRItems.reduce((acc, i) => acc + i.totalPrice, 0);
-        const supplierName = document.getElementById('sell-client-input')?.value || "Ceron Volpe / Fornecedor";
+        const supplierName = "Ceron Volpe / Fornecedor";
 
         storeData.payables.push({
             id: Date.now(),
@@ -1171,7 +1076,6 @@
         showTab('pagar');
     }
 
-    // ---- FORMULÁRIOS CUSTOMIZADOS (SEM MOSTRAR URL DO NAVEGADOR) ----
     function openAddClientModal() { document.getElementById('modal-add-client').classList.add('active'); }
     function openAddProductModal() { document.getElementById('modal-add-product').classList.add('active'); }
 
@@ -1211,14 +1115,13 @@
         showTab('vendas');
     }
 
-    // ---- UTILITÁRIOS & RENDERIZADORES ----
     function escapeHtml(str) {
         return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function renderDashboard() {
-        const uName = storeData.userName || "Usuário";
-        const sName = storeData.storeName || "Meu Negócio";
+        const uName = storeData.userName || "Manoel";
+        const sName = storeData.storeName || "M.M.Informatica";
 
         document.getElementById('welcome-user-name').innerText = uName;
         document.getElementById('welcome-store-name').innerText = sName;
@@ -1228,21 +1131,10 @@
         document.getElementById('config-user-name').value = uName;
         document.getElementById('config-store-name').value = sName;
 
-        let totalSales = storeData.sales.reduce((acc, s) => acc + (s.amount || 0), 0);
-        let totalStockCount = storeData.products.reduce((acc, p) => acc + (p.stock || 0), 0);
-        let totalClientsCount = storeData.clients.length;
-        let totalReceivables = storeData.receivables.reduce((acc, r) => acc + (r.amount || 0), 0);
-
-        document.getElementById('metric-sales-val').innerText = "R$ " + totalSales.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-        document.getElementById('metric-stock-val').innerText = totalStockCount.toLocaleString('pt-BR');
-        document.getElementById('metric-clients-val').innerText = totalClientsCount.toLocaleString('pt-BR');
-        document.getElementById('metric-finance-val').innerText = "R$ " + totalReceivables.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-
         renderTables();
         renderCategoryCatalog();
     }
 
-    // ---- RENDERIZA O CATÁLOGO DE VENDAS AGRUPADO POR CATEGORIAS ----
     function renderCategoryCatalog() {
         const catalogContainer = document.getElementById('vendas-category-catalog-container');
         if (storeData.products.length === 0) {
@@ -1250,7 +1142,6 @@
             return;
         }
 
-        // Agrupa por Categoria
         const grouped = {};
         storeData.products.forEach(p => {
             const cat = p.category || "Diversos";
@@ -1326,7 +1217,7 @@
             `).join('');
         }
 
-        // CONTAS A RECEBER
+        // RECEBER
         const rBody = document.getElementById('receber-table-body');
         const receivables = storeData.clients.filter(c => c.due > 0);
         if (receivables.length === 0 && storeData.receivables.length === 0) {
@@ -1345,7 +1236,7 @@
             `).join('');
         }
 
-        // CONTAS A PAGAR (FORNECEDORES / CREDITORES)
+        // PAGAR
         const pBody = document.getElementById('pagar-table-body');
         if (storeData.payables.length === 0) {
             pBody.innerHTML = `<tr><td colspan="7" class="empty-state">Nenhuma conta a pagar no momento.</td></tr>`;
@@ -1373,6 +1264,11 @@
 
         if (targetSec) targetSec.classList.add('active');
         if (targetNav) targetNav.classList.add('active');
+
+        // Se abrir via menu drawer, fecha o drawer
+        const sb = document.getElementById('app-sidebar');
+        if (sb) sb.style.display = 'none';
+
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
