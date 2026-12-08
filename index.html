@@ -750,19 +750,21 @@
     // ---- INICIALIZAÇÃO ----
     window.addEventListener('DOMContentLoaded', () => {
         loadDataFromStorage();
-        if (!storeData.userName || !storeData.storeName) {
-            document.getElementById('modal-onboarding').classList.add('active');
-        } else {
-            renderDashboard();
-            speakVoiceResponse(`Olá ${storeData.userName}! Sou o assistente da ${storeData.storeName}. O que vamos fazer hoje?`);
-        }
+        const modalOnboard = document.getElementById('modal-onboarding');
+        if (modalOnboard) modalOnboard.classList.remove('active');
+        renderDashboard();
     });
 
     function loadDataFromStorage() {
         const saved = localStorage.getItem('my_business_ai_data');
         if (saved) {
-            try { storeData = JSON.parse(saved); } catch(e) {}
+            try {
+                const parsed = JSON.parse(saved);
+                storeData = Object.assign({}, storeData, parsed);
+            } catch(e) {}
         }
+        if (!storeData.userName) storeData.userName = "Manoel";
+        if (!storeData.storeName) storeData.storeName = "M.M.Informatica";
     }
 
     function saveStorage() {
