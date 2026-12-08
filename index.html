@@ -1065,6 +1065,8 @@
         let cleaned = rawText
             .replace(/\b\d{8}\b/g, ' ')
             .replace(/\b(260|5405|5403|5102|6102)\b/g, ' ')
+            .replace(/\b([A-Z]\-\d+)\b/g, ' ')
+            .replace(/\b(KP\-\d+)\b/g, ' ')
             .replace(/\b(PC|UN|UNID|KG|CX)\b/gi, ' ')
             .replace(/CST|CFOP|NCM|SH|VALOR TOTAL|BASE DE CALCULO/gi, ' ');
 
@@ -1072,15 +1074,42 @@
 
         lines.forEach(line => {
             const prices = [...line.matchAll(/(\d+[\.,]\d{2,4})/g)].map(m => parseFloat(m[1].replace(',', '.'))).filter(p => !isNaN(p) && p > 0 && p < 100000);
-            const qtyMatch = line.match(/\b([1-9]\d?)\b/);
-            let qty = qtyMatch ? parseInt(qtyMatch[1]) : 1;
-            if (qty > 100) qty = 1;
+
+            // CORREÇÃO PRECISA DE QTD: Evita que códigos (ex: B-65) virem 65 unidades. Default = 1.
+            let qty = 1;
+            const numberTokens = line.match(/\b([1-9]\d?)\b/g);
+            if (numberTokens) {
+                for (let token of numberTokens) {
+                    let num = parseInt(token);
+                    if (num >= 1 && num <= 20 && !prices.some(p => Math.abs(p - num) < 0.01)) {
+                        qty = num;
+                        break;
+                    }
+                }
+            }
 
             let name = line.replace(/(\d+[\.,]\d{2,4})/g, '').replace(/[^\w\s\-\/\.]/gi, ' ').replace(/\s+/g, ' ').trim();
 
             if (prices.length > 0 && name.length >= 3) {
                 let unitPrice = prices[0];
                 let totalPrice = prices.length > 1 ? prices[prices.length - 1] : unitPrice * qty;
+
+                // Verificação matemática rigorosa: se unitário == total, quantidade é 1
+                if (prices.length === 1 || Math.abs(unitPrice - totalPrice) < 0.01) {
+                    qty = 1;
+                    totalPrice = unitPrice;
+                } else if (prices.length >= 2) {
+                    let expectedTotal = unitPrice * qty;
+                    if (Math.abs(expectedTotal - totalPrice) > 2.0) {
+                        qty = 1;
+                        totalPrice = unitPrice;
+                    }
+                }
+                    if (Math.abs(calculatedTotal - totalPrice) > 5.0) {
+                        qty = 1;
+                        totalPrice = unitPrice;
+                    }
+                }
 
                 // CATEGORIZAÇÃO INTELIGENTE POR PALAVRAS-CHAVE
                 let cat = "Informática & Cabos"; // Padrão M.M.Informatica
