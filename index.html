@@ -80,8 +80,8 @@
         /* ÁREA CENTRAL */
         .main-content { flex: 1; display: flex; flex-direction: column; padding: 20px 28px; max-width: 1000px; margin: 0 auto; width: 100%; position: relative; }
 
-        /* NOVO HEADER BAR (OLÁ MANOEL + SININHO DO LADO E TRES PONTOS NA DIREITA) */
-        .header-bar-clean { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; width: 100%; }
+        /* NOVO HEADER BAR (OLÁ MANOEL + SININHO + TRES PONTOS TODOS JUNTOS NA ESQUERDA) */
+        .header-bar-clean { display: flex; justify-content: flex-start; align-items: center; margin-bottom: 20px; width: 100%; gap: 10px; }
         .header-left-user { display: flex; align-items: center; gap: 10px; }
 
         .user-dropdown-clean { display: flex; align-items: center; gap: 10px; cursor: pointer; background: var(--bg-card); border: 1px solid var(--border); padding: 6px 14px 6px 6px; border-radius: 30px; box-shadow: var(--shadow); }
@@ -128,7 +128,7 @@
         .ai-greeting-title { font-size: 1.6rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px; }
         .ai-greeting-sub { font-size: 0.88rem; color: var(--text-sub); margin-bottom: 20px; font-weight: 500; }
 
-        /* BOTOES HERO LADO A LADO (SIDE-BY-SIDE) */
+        /* BOTOES HERO LADO A LADO */
         .ai-hero-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 680px; margin: 0 auto; }
         .hero-btn {
             display: flex;
@@ -273,8 +273,8 @@
         .btn-add-cart { background: var(--primary); color: #fff; border: none; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
 
         @media (max-width: 768px) {
-            .sidebar { position: fixed; inset: 0 auto 0 0; display: none; }
-            .sidebar.open { display: flex; }
+            .sidebar { position: fixed; inset: 0 auto 0 0; display: none; pointer-events: none; }
+            .sidebar.open { display: flex; pointer-events: auto; }
             .main-content { padding: 16px; }
             .ai-hero-buttons { grid-template-columns: 1fr 1fr; gap: 10px; }
             .hero-btn { padding: 14px 10px; }
@@ -285,6 +285,9 @@
     </style>
 </head>
 <body>
+
+    <!-- INPUT DE CAMERA/GALERIA INVISÍVEL -->
+    <input type="file" id="camera-file-input" accept="image/*" capture="environment" style="display:none;" onchange="processImageOCR(this)">
 
     <!-- MODAL CADASTRO INICIAL (ONBOARDING) -->
     <div id="modal-onboarding" class="modal">
@@ -343,10 +346,10 @@
             <div class="form-group">
                 <label for="prod-cat-input">Categoria:</label>
                 <select id="prod-cat-input" class="form-input">
+                    <option value="Informática / Eletrônicos">🔌 Informática / Eletrônicos</option>
                     <option value="Camisas / Vestuário">👕 Camisas / Vestuário</option>
                     <option value="Calças / Vestuário">👖 Calças / Vestuário</option>
                     <option value="Cosméticos / Perfumes">🧴 Cosméticos / Perfumes</option>
-                    <option value="Informática / Eletrônicos">🔌 Informática / Eletrônicos</option>
                     <option value="Acessórios / Diversos">👜 Acessórios / Diversos</option>
                 </select>
             </div>
@@ -402,9 +405,7 @@
     <div id="modal-camera" class="modal">
         <div class="modal-box">
             <h3>📷 Escanear Documento ou Produto</h3>
-            <p style="font-size:0.8rem; color:var(--text-sub); margin-top:4px;">Selecione ou tire a foto da Nota Fiscal, Recibo ou Lista de Produtos para a IA ler.</p>
-
-            <input type="file" id="camera-file-input" accept="image/*" capture="environment" style="display:none;" onchange="processImageOCR(this)">
+            <p style="font-size:0.8rem; color:var(--text-sub); margin-top:4px;">Resultado do escaneamento do documento/nota fiscal:</p>
 
             <div id="ocr-status-container" style="display:none; margin:16px 0;">
                 <div style="font-size:0.85rem; font-weight:700; color:var(--primary);" id="ocr-progress-text">⏳ IA lendo o texto da imagem...</div>
@@ -420,7 +421,7 @@
 
             <div class="modal-btn-row">
                 <button class="btn-modal-action btn-modal-cancel" onclick="closeModal('modal-camera')">Fechar</button>
-                <button class="btn-modal-action btn-modal-primary" onclick="document.getElementById('camera-file-input').click()">📁 Tirar Foto / Escolher Imagem</button>
+                <button class="btn-modal-action btn-modal-primary" onclick="triggerCameraCapture()">📁 Tirar Outra Foto</button>
             </div>
         </div>
     </div>
@@ -474,7 +475,7 @@
         <!-- CONTEÚDO CENTRAL -->
         <main class="main-content">
 
-            <!-- NOVO HEADER BAR (OLÁ MANOEL + SININHO DO LADO E TRES PONTOS/MENU NA DIREITA) -->
+            <!-- NOVO HEADER BAR (OLÁ MANOEL + SININHO + TRES PONTOS TODOS JUNTOS) -->
             <header class="header-bar-clean">
                 <div class="header-left-user">
                     <div class="user-dropdown-clean" onclick="showTab('config')">
@@ -485,11 +486,11 @@
                     <button class="icon-badge-btn" onclick="showTab('alertas')" title="Alertas">
                         🔔
                     </button>
-                </div>
 
-                <button class="menu-dots-btn" onclick="toggleSidebarMenu()" title="Menu de Opções">
-                    ⋮
-                </button>
+                    <button class="menu-dots-btn" onclick="toggleSidebarMenu()" title="Menu de Opções">
+                        ⋮
+                    </button>
+                </div>
             </header>
 
             <!-- ================= TELA PRINCIPAL: ASSISTENTE IA ================= -->
@@ -511,7 +512,7 @@
                             </span>
                         </button>
 
-                        <button class="hero-btn hero-btn-camera" onclick="openCameraScanner()">
+                        <button class="hero-btn hero-btn-camera" onclick="triggerCameraCapture()">
                             <span class="hero-icon-wrapper">📷</span>
                             <span class="hero-text-block">
                                 <span class="title">ESCANEAR / FOTO</span>
@@ -529,9 +530,9 @@
                         </div>
                     </div>
 
-                    <!-- BARRA DE MENSAGEM ESTILO WHATSAPP (IDÊNTICA À IMAGEM DO USUÁRIO) -->
+                    <!-- BARRA DE MENSAGEM ESTILO WHATSAPP -->
                     <div class="whatsapp-input-bar">
-                        <button class="whatsapp-icon-btn" onclick="openCameraScanner()" title="Anexar Foto / Escanear Documento">
+                        <button class="whatsapp-icon-btn" onclick="triggerCameraCapture()" title="Anexar Foto / Escanear Documento">
                             📎
                         </button>
 
@@ -547,7 +548,6 @@
 
             <!-- ================= SEÇÃO: VENDAS ================= -->
             <section id="sec-vendas" class="page-section">
-
                 <div class="section-card">
                     <div class="section-card-header">
                         <div class="section-card-title">🛍️ Catálogo de Produtos para Venda (Separado por Categoria)</div>
@@ -773,9 +773,11 @@
     function toggleSidebarMenu() {
         const sb = document.getElementById('app-sidebar');
         if (sb) {
-            if (sb.style.display === 'flex') {
+            if (sb.classList.contains('open') || sb.style.display === 'flex') {
+                sb.classList.remove('open');
                 sb.style.display = 'none';
             } else {
+                sb.classList.add('open');
                 sb.style.display = 'flex';
             }
         }
@@ -791,6 +793,14 @@
 
         document.getElementById('modal-onboarding').classList.remove('active');
         speakVoiceResponse(`Cadastro concluído com sucesso, ${uName}! Como posso ajudar a ${sName} hoje?`);
+    }
+
+    // ---- ABRIR CÂMERA / GALERIA DIRETO NO DISPOSITIVO MÓVEL ----
+    function triggerCameraCapture() {
+        const input = document.getElementById('camera-file-input');
+        if (input) {
+            input.click();
+        }
     }
 
     // ---- SINTETIZADOR DE VOZ ----
@@ -971,11 +981,10 @@
             const data = imgData.data;
             for (let i = 0; i < data.length; i += 4) {
                 let avg = (data[i] + data[i + 1] + data[i + 2]) / 3;
-                // Aumenta o contraste preto e branco
                 let v = avg > 140 ? 255 : 0;
-                data[i] = v;     // R
-                data[i + 1] = v; // G
-                data[i + 2] = v; // B
+                data[i] = v;
+                data[i + 1] = v;
+                data[i + 2] = v;
             }
             ctx.putImageData(imgData, 0, 0);
             callback(canvas.toDataURL('image/png'));
@@ -987,6 +996,7 @@
         if (!input.files || !input.files[0]) return;
         const file = input.files[0];
 
+        openCameraScanner();
         document.getElementById('ocr-status-container').style.display = 'block';
         document.getElementById('ocr-progress-text').innerText = "⏳ Otimizando imagem e lendo texto com IA...";
 
@@ -1081,9 +1091,6 @@
                     </div>
                 </div>
             `).join('');
-    }
-
-        document.getElementById('ocr-result-card').style.display = 'block';
     }
 
     function confirmOCRToStock() {
@@ -1316,7 +1323,10 @@
 
         // Se abrir via menu drawer, fecha o drawer
         const sb = document.getElementById('app-sidebar');
-        if (sb) sb.style.display = 'none';
+        if (sb) {
+            sb.classList.remove('open');
+            sb.style.display = 'none';
+        }
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
