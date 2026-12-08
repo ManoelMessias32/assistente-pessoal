@@ -997,4 +997,149 @@ OBJETIVO FINAL
 
 O usuário deve conseguir utilizar o sistema sem aprender comandos, sem navegar por várias telas e sem precisar decorar frases específicas.
 
-A experiência deve parecer a conversa com um funcionário virtual que gerencia vendas, estoque, clientes e financeiro através de voz, texto e câmera.
+A experiência deve parecer a conversa com um funcionário virtual que gerencia vendas, estoquddedddddd, clientes e financeiro através de voz, texto e câmera.
+
+ASSISTENTE
+↓
+abre páginas quando necessário
+
+É uma diferença enorme de conceito.
+
+Como eu imagino seu app
+
+Ao abrir:
+
+Plain Text
+🤖 Negócio IA
+ 
+Olá, Manoel.
+ 
+Como posso ajudar hoje?
+ 
+────────────────────
+ 
+[Digite ou fale]
+ 
+🎤 📷
+ 
+────────────────────
+
+E só.
+
+Nada de:
+
+❌ Vendas
+
+❌ Estoque
+
+❌ Clientes
+
+❌ Financeiro
+
+na tela inicial.
+
+Experiência tipo ChatGPT
+
+O usuário entra e vê apenas a conversa.
+
+Plain Text
+Você:
+Quanto vendi hoje?
+ 
+🤖
+Hoje você vendeu R$ 850.
+Plain Text
+Você:
+Mostrar clientes.
+ 
+🤖
+Abrindo clientes...
+
+Aí a página de clientes abre.
+
+Plain Text
+Você:
+Quero registrar uma venda.
+
+🤖
+
+Plain Text
+Quem comprou?
+As páginas viram ferramentas
+
+Em vez de serem o centro do app.
+
+Plain Text
+☰ Menu
+ 
+Vendas
+ 
+Estoque
+ 
+Clientes
+ 
+Financeiro
+
+Ficam escondidas no menu lateral.
+
+O que aparece na home?
+
+Somente:
+
+Plain Text
+╔══════════════════╗
+║ 🤖 ║
+║ Negócio IA ║
+╚══════════════════╝
+ 
+Olá, Manoel.
+ 
+Como posso ajudar?
+ 
+──────────────────
+ 
+Digite uma mensagem...
+ 
+🎤 📷 ➤
+ 
+──────────────────
+ 
+O assistente controla o app
+
+Exemplos:
+
+Usuário:
+
+Plain Text
+Adicionar produto.
+
+Assistente:
+
+Plain Text
+Qual produto?
+
+Usuário:
+
+Plain Text
+Quero ver estoque.
+
+Assistente:
+
+Plain Text
+Abrindo estoque.
+
+Usuário:
+
+Plain Text
+Quem me deve?
+
+Assistente:
+
+Plain Text
+João
+R$300
+ 
+Carlos
+R$450
+
+Sem abrir tela.

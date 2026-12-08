@@ -399,6 +399,24 @@
         </div>
     </div>
 
+    <!-- MODAL VENDER PRODUTO PARA CLIENTE (SEM MOSTRAR URL DO NAVEGADOR) -->
+    <div id="modal-sell-product" class="modal">
+        <div class="modal-box">
+            <h3 style="font-size:1.2rem; font-weight:800; margin-bottom:14px;" id="sell-modal-title">🏪 Assistente — Vender Produto</h3>
+            <p style="font-size:0.85rem; color:var(--primary); font-weight:700; margin-bottom:16px;" id="sell-modal-info">Produto selecionado...</p>
+
+            <div class="form-group">
+                <label for="sell-client-input">Nome do Cliente:</label>
+                <input type="text" id="sell-client-input" class="form-input" placeholder="Ex: João da Silva">
+            </div>
+
+            <div class="modal-btn-row">
+                <button class="modal-btn modal-btn-cancel" onclick="closeModal('modal-sell-product')">Cancelar</button>
+                <button class="modal-btn modal-btn-confirm" onclick="confirmProductSaleFromModal()">Confirmar Venda</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL OUVINDO ASSISTENTE DE VOZ -->
     <div id="modal-voice-listening" class="modal">
         <div class="modal-box">
@@ -989,29 +1007,38 @@
         }
     }
 
-    // ---- ADICIONAR PRODUTO DIRETO DO CATÁLOGO DE VENDAS ----
+    // ---- ADICIONAR PRODUTO DIRETO DO CATÁLOGO DE VENDAS (SEM MOSTRAR URL) ----
+    let currentSellingProduct = null;
+
     function addProductToSaleCart(prodName, prodPrice) {
-        const clientName = prompt("Para qual cliente deseja vender esse produto?", "João");
-        if (!clientName) return;
+        currentSellingProduct = { name: prodName, price: prodPrice };
+        document.getElementById('sell-modal-info').innerText = `Produto: ${prodName} — R$ ${prodPrice.toFixed(2)}`;
+        document.getElementById('sell-client-input').value = "João";
+        document.getElementById('modal-sell-product').classList.add('active');
+    }
+
+    function confirmProductSaleFromModal() {
+        if (!currentSellingProduct) return;
+        const clientName = document.getElementById('sell-client-input').value.trim() || "Cliente Balcão";
 
         storeData.sales.push({
             id: Date.now(),
             client: clientName,
-            item: prodName,
-            amount: prodPrice,
+            item: currentSellingProduct.name,
+            amount: currentSellingProduct.price,
             date: "Hoje",
             status: "Recebido"
         });
 
         // Abate do estoque
-        const prodInStock = storeData.products.find(p => p.name.toLowerCase() === prodName.toLowerCase());
+        const prodInStock = storeData.products.find(p => p.name.toLowerCase() === currentSellingProduct.name.toLowerCase());
         if (prodInStock && prodInStock.stock > 0) {
             prodInStock.stock -= 1;
         }
 
         saveStorage();
-        speakVoiceResponse(`${prodName} adicionado à venda de ${clientName}!`);
-        alert(`✅ ${prodName} (R$ ${prodPrice.toFixed(2)}) vendido para ${clientName}!`);
+        closeModal('modal-sell-product');
+        speakVoiceResponse(`${currentSellingProduct.name} vendido para ${clientName} com sucesso!`);
     }
 
     // ---- CÂMERA & PROCESSAMENTO OCR ----
