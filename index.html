@@ -382,12 +382,14 @@
             </div>
             <div class="form-group">
                 <label for="prod-cat-input">Categoria:</label>
-                <select id="prod-cat-input" class="form-input">
-                    <option value="Informática / Eletrônicos">🔌 Informática / Eletrônicos</option>
-                    <option value="Camisas / Vestuário">👕 Camisas / Vestuário</option>
-                    <option value="Calças / Vestuário">👖 Calças / Vestuário</option>
-                    <option value="Cosméticos / Perfumes">🧴 Cosméticos / Perfumes</option>
-                    <option value="Acessórios / Diversos">👜 Acessórios / Diversos</option>
+                <select id="prod-cat-input" class="form-input" onchange="if(this.value==='nova'){ let nc=prompt('Digite o nome da nova categoria:'); if(nc){ let opt=document.createElement('option'); opt.value=nc; opt.text=nc; opt.selected=true; this.add(opt); } else { this.selectedIndex=0; } }">
+                    <option value="Informática & Cabos">🔌 Informática & Cabos</option>
+                    <option value="Eletrônicos & Inversores">⚡ Eletrônicos & Inversores</option>
+                    <option value="Ferramentas & Acessórios">🔧 Ferramentas & Acessórios</option>
+                    <option value="Vestuário & Camisas">👕 Vestuário & Camisas</option>
+                    <option value="Calças & Moda">👖 Calças & Moda</option>
+                    <option value="Cosméticos & Perfumaria">🧴 Cosméticos & Perfumaria</option>
+                    <option value="nova">+ Criar Nova Categoria...</option>
                 </select>
             </div>
             <div style="display:flex; gap:10px;">
@@ -788,6 +790,22 @@
 
     let tempOCRItems = [];
     let activeRecognition = null;
+
+    // EXPORTAÇÕES GLOBAIS DE SEGURANÇA PARA BOTÕES
+    window.startVoiceAssistant = startVoiceAssistant;
+    window.openCameraScanner = openCameraScanner;
+    window.triggerCameraCapture = triggerCameraCapture;
+    window.toggleSidebarMenu = toggleSidebarMenu;
+    window.showTab = showTab;
+    window.sendChatMessage = sendChatMessage;
+    window.editProductPrice = editProductPrice;
+    window.updateProductCategory = updateProductCategory;
+    window.completeOnboarding = completeOnboarding;
+    window.submitNewClient = submitNewClient;
+    window.submitNewProduct = submitNewProduct;
+    window.confirmOCRToStock = confirmOCRToStock;
+    window.confirmOCRToPayables = confirmOCRToPayables;
+    window.resetAllAppData = resetAllAppData;
 
     // ---- INICIALIZAÇÃO ----
     window.addEventListener('DOMContentLoaded', () => {
@@ -1433,9 +1451,20 @@
             eBody.innerHTML = storeData.products.map(p => `
                 <tr>
                     <td style="font-weight:700;">${escapeHtml(p.name)}</td>
-                    <td><span style="background:var(--primary-light); color:var(--primary-dark); padding:2px 8px; border-radius:10px; font-weight:700;">${escapeHtml(p.category)}</span></td>
+                    <td>
+                        <select onchange="updateProductCategory(${p.id}, this.value)" style="background:var(--bg-page); border:1px solid var(--border); padding:4px 8px; border-radius:8px; font-weight:700; color:var(--primary-dark); cursor:pointer;">
+                            <option value="Informática & Cabos" ${p.category === 'Informática & Cabos' ? 'selected' : ''}>🔌 Informática & Cabos</option>
+                            <option value="Eletrônicos & Inversores" ${p.category === 'Eletrônicos & Inversores' ? 'selected' : ''}>⚡ Eletrônicos & Inversores</option>
+                            <option value="Ferramentas & Acessórios" ${p.category === 'Ferramentas & Acessórios' ? 'selected' : ''}>🔧 Ferramentas & Acessórios</option>
+                            <option value="Vestuário & Camisas" ${p.category === 'Vestuário & Camisas' ? 'selected' : ''}>👕 Vestuário & Camisas</option>
+                            <option value="Calças & Moda" ${p.category === 'Calças & Moda' ? 'selected' : ''}>👖 Calças & Moda</option>
+                            <option value="Cosméticos & Perfumaria" ${p.category === 'Cosméticos & Perfumaria' ? 'selected' : ''}>🧴 Cosméticos & Perfumaria</option>
+                            <option value="${escapeHtml(p.category)}" selected>${escapeHtml(p.category)}</option>
+                            <option value="nova">+ Criar Nova Categoria...</option>
+                        </select>
+                    </td>
                     <td>R$ ${p.buyPrice.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td>
-                    <td>R$ ${p.sellPrice.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td>
+                    <td><span style="font-weight:800; color:var(--success); cursor:pointer; border-bottom:1px dashed var(--success);" onclick="editProductPrice(${p.id})" title="Clique para alterar o preço de venda">R$ ${p.sellPrice.toLocaleString('pt-BR', {minimumFractionDigits:2})} ✏️</span></td>
                     <td style="font-weight:700; color:${p.stock <= 3 ? 'var(--danger)' : 'var(--success)'};">${p.stock} unidades</td>
                 </tr>
             `).join('');
@@ -1566,6 +1595,38 @@
 
     function saveUserName(val) { if (val) { storeData.userName = val; saveStorage(); } }
     function saveStoreName(val) { if (val) { storeData.storeName = val; saveStorage(); } }
+
+    function editProductPrice(prodId) {
+        const prod = storeData.products.find(p => Number(p.id) === Number(prodId));
+        if (!prod) return;
+        const newPrice = prompt(`Alterar preço de venda de "${prod.name}":`, prod.sellPrice);
+        if (newPrice !== null) {
+            const parsed = parseFloat(newPrice.replace(',', '.'));
+            if (!isNaN(parsed) && parsed >= 0) {
+                prod.sellPrice = parsed;
+                saveStorage();
+                speakVoiceResponse(`Preço de venda alterado para ${parsed.toFixed(2)} reais!`);
+            }
+        }
+    }
+
+    function updateProductCategory(prodId, newCat) {
+        if (newCat === "nova") {
+            const customCat = prompt("Digite o nome da nova categoria:");
+            if (customCat && customCat.trim()) {
+                newCat = customCat.trim();
+            } else {
+                renderDashboard();
+                return;
+            }
+        }
+        const prod = storeData.products.find(p => Number(p.id) === Number(prodId));
+        if (prod) {
+            prod.category = newCat;
+            saveStorage();
+            speakVoiceResponse(`Categoria alterada para ${newCat}!`);
+        }
+    }
 
     function resetAllAppData() {
         if (confirm("Deseja limpar todos os dados?")) {
