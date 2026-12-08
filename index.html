@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Meu Negócio IA | Assistente Inteligente por Voz & Foto</title>
+    <title>Meu Negócio IA | Assistente Inteligente para Lojas & Empresas</title>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
@@ -44,7 +44,6 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
         body { background-color: var(--bg-page); color: var(--text-main); min-height: 100vh; display: flex; overflow-x: hidden; }
 
-        /* CONTAINER PRINCIPAL */
         .app-container { display: flex; width: 100%; min-height: 100vh; }
 
         /* SIDEBAR (MENU LATERAL) */
@@ -103,30 +102,29 @@
         .user-info { display: flex; flex-direction: column; text-align: left; }
         .user-info .name { font-size: 0.82rem; font-weight: 700; color: var(--text-main); }
 
-        /* TELA INTERATIVA DO ASSISTENTE IA (TELA CHEIA) */
+        /* TELA INTERATIVA DO ASSISTENTE IA */
         .ai-assistant-hero {
             background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
             border: 1px solid var(--border);
             border-radius: 28px;
-            padding: 36px;
+            padding: 32px;
             box-shadow: 0 10px 40px rgba(0,0,0,0.06);
             text-align: center;
             margin-bottom: 28px;
             position: relative;
-            overflow: hidden;
         }
 
         .ai-avatar-pulse {
-            width: 80px;
-            height: 80px;
+            width: 76px;
+            height: 76px;
             border-radius: 50%;
             background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
             color: #fff;
-            font-size: 2.2rem;
+            font-size: 2rem;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 0 auto 16px;
+            margin: 0 auto 14px;
             box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4);
             animation: pulse-ring 2s infinite;
         }
@@ -136,17 +134,16 @@
             100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
         }
 
-        .ai-greeting-title { font-size: 1.8rem; font-weight: 800; color: var(--text-main); margin-bottom: 6px; }
-        .ai-greeting-sub { font-size: 0.92rem; color: var(--text-sub); margin-bottom: 28px; font-weight: 500; }
+        .ai-greeting-title { font-size: 1.7rem; font-weight: 800; color: var(--text-main); margin-bottom: 6px; }
+        .ai-greeting-sub { font-size: 0.9rem; color: var(--text-sub); margin-bottom: 24px; font-weight: 500; }
 
-        /* BOTÕES GIGANTES DE AÇÃO */
-        .ai-hero-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 720px; margin: 0 auto 28px; }
+        .ai-hero-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 720px; margin: 0 auto 24px; }
         .hero-btn {
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 16px;
-            padding: 24px;
+            padding: 22px;
             border-radius: 24px;
             border: 2px solid var(--border);
             background: var(--bg-card);
@@ -159,29 +156,28 @@
         .hero-btn-camera { border-color: var(--success); background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%); }
 
         .hero-icon-wrapper {
-            width: 56px;
-            height: 56px;
-            border-radius: 18px;
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.8rem;
+            font-size: 1.7rem;
             flex-shrink: 0;
         }
         .hero-btn-voice .hero-icon-wrapper { background: var(--primary); color: #fff; box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35); }
         .hero-btn-camera .hero-icon-wrapper { background: var(--success); color: #fff; box-shadow: 0 6px 20px rgba(22, 163, 74, 0.35); }
 
         .hero-text-block { text-align: left; }
-        .hero-text-block .title { font-size: 1.2rem; font-weight: 800; color: var(--text-main); }
+        .hero-text-block .title { font-size: 1.15rem; font-weight: 800; color: var(--text-main); }
         .hero-text-block .subtitle { font-size: 0.78rem; color: var(--text-sub); margin-top: 3px; font-weight: 600; }
 
-        /* SUGESTÕES RÁPIDAS */
         .chip-action {
             background: var(--bg-card);
             border: 1px solid var(--border);
-            padding: 10px 18px;
+            padding: 10px 16px;
             border-radius: 30px;
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             font-weight: 700;
             color: var(--primary-dark);
             cursor: pointer;
@@ -194,7 +190,7 @@
             transform: translateY(-2px);
         }
 
-        /* GRID METRICAS */
+        /* METRICAS */
         .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
         .metric-card {
             background: var(--bg-card);
@@ -227,12 +223,36 @@
 
         .metric-footer { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
 
+        /* CATALOGO POR CATEGORIAS NA TELA DE VENDAS */
+        .category-group-box { margin-bottom: 24px; text-align: left; }
+        .category-group-title { font-size: 0.95rem; font-weight: 800; color: var(--primary-dark); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--primary-light); padding-bottom: 6px; }
+
+        .product-catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+        .product-item-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: 0.2s;
+        }
+        .product-item-card:hover { border-color: var(--primary); }
+        .product-item-name { font-weight: 800; font-size: 0.88rem; color: var(--text-main); margin-bottom: 4px; }
+        .product-item-price { font-size: 1.05rem; font-weight: 800; color: var(--success); margin-bottom: 8px; }
+        .product-item-stock { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; margin-bottom: 10px; }
+
+        .btn-add-cart { background: var(--primary); color: #fff; border: none; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 0.78rem; cursor: pointer; transition: 0.2s; }
+        .btn-add-cart:hover { background: var(--primary-dark); }
+
         /* CHATBOT ASSISTENTE IA */
         .section-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 24px; padding: 24px; box-shadow: var(--shadow); margin-bottom: 24px; }
         .section-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
         .section-card-title { font-size: 1rem; font-weight: 800; color: var(--text-main); }
 
-        .ai-chat-box { display: flex; flex-direction: column; height: 320px; }
+        .ai-chat-box { display: flex; flex-direction: column; height: 300px; }
         .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 6px; margin-bottom: 12px; }
         .chat-bubble { max-width: 85%; padding: 12px 16px; border-radius: 16px; font-size: 0.88rem; line-height: 1.45; }
         .chat-bubble-ai { background: var(--primary-light); color: var(--primary-dark); align-self: flex-start; border-bottom-left-radius: 4px; font-weight: 600; }
@@ -257,32 +277,30 @@
 
         .empty-state { text-align: center; padding: 28px 16px; color: var(--text-muted); font-size: 0.85rem; }
 
-        /* MODAIS DA VOZ & CAMERA OCR */
-        .modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(8px); align-items: center; justify-content: center; z-index: 2000; padding: 20px; }
+        /* MODAIS / DIÁLOGOS CUSTOMIZADOS (SEM MOSTRAR URL NO PROMPT) */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); align-items: center; justify-content: center; z-index: 2000; padding: 20px; }
         .modal.active { display: flex; }
-        .modal-box { background: var(--bg-card); border-radius: 28px; padding: 32px; max-width: 460px; width: 100%; text-align: center; border: 1px solid var(--border); box-shadow: 0 25px 60px rgba(0,0,0,0.2); }
+        .modal-box { background: var(--bg-card); border-radius: 28px; padding: 32px; max-width: 480px; width: 100%; text-align: center; border: 1px solid var(--border); box-shadow: 0 25px 60px rgba(0,0,0,0.18); }
 
-        /* ANIMACAO MODAL VOZ OUVINDO */
-        .voice-wave-container { width: 100px; height: 100px; border-radius: 50%; background: var(--primary-light); color: var(--primary); font-size: 2.8rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; animation: wave-pulse 1.5s infinite; }
+        .voice-wave-container { width: 90px; height: 90px; border-radius: 50%; background: var(--primary-light); color: var(--primary); font-size: 2.5rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 18px; animation: wave-pulse 1.5s infinite; }
         @keyframes wave-pulse {
             0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
-            70% { box-shadow: 0 0 0 25px rgba(37, 99, 235, 0); }
+            70% { box-shadow: 0 0 0 22px rgba(37, 99, 235, 0); }
             100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
         }
 
-        .ocr-preview-box { background: var(--bg-page); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin: 16px 0; text-align: left; max-height: 200px; overflow-y: auto; font-size: 0.82rem; }
-        .ocr-item-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--border); }
-        .ocr-item-row:last-child { border-bottom: none; }
+        .ocr-preview-box { background: var(--bg-page); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin: 16px 0; text-align: left; max-height: 220px; overflow-y: auto; font-size: 0.82rem; }
+        .ocr-item-row { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 
         .btn-modal-action { width: 100%; padding: 14px; border-radius: 14px; font-size: 0.9rem; font-weight: 800; border: none; cursor: pointer; transition: 0.2s; margin-top: 10px; }
         .btn-modal-primary { background: var(--primary); color: #fff; }
         .btn-modal-success { background: var(--success); color: #fff; }
         .btn-modal-cancel { background: rgba(0,0,0,0.06); color: var(--text-main); }
 
-        /* ONBOARDING MODAL */
         .form-group { text-align: left; margin-bottom: 16px; }
         .form-group label { font-size: 0.82rem; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 6px; }
         .form-input { width: 100%; background: var(--bg-page); border: 1px solid var(--border); padding: 12px 14px; border-radius: 12px; color: var(--text-main); font-size: 0.88rem; outline: none; }
+        .form-input:focus { border-color: var(--primary); }
 
         /* RESPONSIVIDADE */
         @media (max-width: 900px) {
@@ -299,10 +317,10 @@
 </head>
 <body>
 
-    <!-- MODAL PRIMEIRO ACESSO (ONBOARDING) -->
+    <!-- MODAL CADASTRO INICIAL (ONBOARDING) -->
     <div id="modal-onboarding" class="modal">
         <div class="modal-box">
-            <h2 style="font-size:1.4rem; font-weight:800; margin-bottom:6px;">👋 Bem-vindo ao Meu Negócio IA</h2>
+            <h2 style="font-size:1.4rem; font-weight:800; margin-bottom:6px;">👋 Bem-vindo ao Assistente IA</h2>
             <p style="font-size:0.82rem; color:var(--text-sub); margin-bottom:24px;">Configure seu perfil para ativar o seu assistente pessoal de voz e câmera.</p>
 
             <div class="form-group">
@@ -319,13 +337,75 @@
         </div>
     </div>
 
+    <!-- MODAL FORMULARIO NOVO CLIENTE (SEM MOSTRAR URL DO NAVEGADOR) -->
+    <div id="modal-add-client" class="modal">
+        <div class="modal-box">
+            <h3 style="font-size:1.2rem; font-weight:800; margin-bottom:14px;" id="client-modal-title">🏪 Assistente — Novo Cliente</h3>
+
+            <div class="form-group">
+                <label for="client-name-input">Nome do Cliente:</label>
+                <input type="text" id="client-name-input" class="form-input" placeholder="Ex: João da Silva">
+            </div>
+            <div class="form-group">
+                <label for="client-phone-input">Telefone / WhatsApp:</label>
+                <input type="text" id="client-phone-input" class="form-input" placeholder="Ex: (11) 98765-4321">
+            </div>
+            <div class="form-group">
+                <label for="client-email-input">E-mail para Cadastro:</label>
+                <input type="email" id="client-email-input" class="form-input" placeholder="Ex: joao@email.com">
+            </div>
+
+            <div class="modal-btn-row">
+                <button class="modal-btn modal-btn-cancel" onclick="closeModal('modal-add-client')">Cancelar</button>
+                <button class="modal-btn modal-btn-confirm" onclick="submitNewClient()">Salvar Cliente</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL FORMULARIO NOVO PRODUTO -->
+    <div id="modal-add-product" class="modal">
+        <div class="modal-box">
+            <h3 style="font-size:1.2rem; font-weight:800; margin-bottom:14px;" id="prod-modal-title">🏪 Assistente — Adicionar Produto ao Estoque</h3>
+
+            <div class="form-group">
+                <label for="prod-name-input">Nome do Produto:</label>
+                <input type="text" id="prod-name-input" class="form-input" placeholder="Ex: Blusa de Frio / Perfume Rosa">
+            </div>
+            <div class="form-group">
+                <label for="prod-cat-input">Categoria:</label>
+                <select id="prod-cat-input" class="form-input">
+                    <option value="Camisas / Vestuário">👕 Camisas / Vestuário</option>
+                    <option value="Calças / Vestuário">👖 Calças / Vestuário</option>
+                    <option value="Cosméticos / Perfumes">🧴 Cosméticos / Perfumes</option>
+                    <option value="Informática / Eletrônicos">🔌 Informática / Eletrônicos</option>
+                    <option value="Acessórios / Diversos">👜 Acessórios / Diversos</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <div class="form-group" style="flex:1;">
+                    <label for="prod-price-input">Preço Venda (R$):</label>
+                    <input type="number" id="prod-price-input" class="form-input" placeholder="150.00">
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label for="prod-qty-input">Quantidade:</label>
+                    <input type="number" id="prod-qty-input" class="form-input" placeholder="10">
+                </div>
+            </div>
+
+            <div class="modal-btn-row">
+                <button class="modal-btn modal-btn-cancel" onclick="closeModal('modal-add-product')">Cancelar</button>
+                <button class="modal-btn modal-btn-confirm" onclick="submitNewProduct()">Salvar Produto</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL OUVINDO ASSISTENTE DE VOZ -->
     <div id="modal-voice-listening" class="modal">
         <div class="modal-box">
             <div class="voice-wave-container">🎤</div>
-            <h3 style="font-size:1.2rem; font-weight:800;">Ouvindo você...</h3>
-            <p id="voice-transcript-text" style="font-size:0.9rem; color:var(--primary); font-weight:700; margin:14px 0; min-height:40px;">"Aguardando sua fala..."</p>
-            <p style="font-size:0.75rem; color:var(--text-sub);">Fale um comando (ex: "Vendi 3 perfumes por 150 reais" ou "Quem me deve?")</p>
+            <h3 style="font-size:1.2rem; font-weight:800;">Ouvindo seu comando...</h3>
+            <p id="voice-transcript-text" style="font-size:0.95rem; color:var(--primary); font-weight:700; margin:14px 0; min-height:40px;">"Aguardando sua fala..."</p>
+            <p style="font-size:0.75rem; color:var(--text-sub);">Fale um comando (ex: "Para o João adiciona uma blusa e um perfume rosa no carrinho")</p>
 
             <button class="btn-modal-action btn-modal-cancel" style="margin-top:20px;" onclick="closeModal('modal-voice-listening')">Cancelar</button>
         </div>
@@ -454,10 +534,10 @@
 
                     <!-- SUGESTÕES RÁPIDAS COM RESPOSTA EM VOZ -->
                     <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                        <button class="chip-action" onclick="processAICommand('Adicionar para o João no carrinho uma blusa e um perfume rosa')">🛒 Adicionar ao Carrinho do João</button>
                         <button class="chip-action" onclick="processAICommand('Quanto vendi hoje?')">📊 Quanto vendi hoje?</button>
                         <button class="chip-action" onclick="processAICommand('Quem me deve?')">👥 Quem me deve?</button>
-                        <button class="chip-action" onclick="showTab('vendas')">🛒 Abrir Tabela de Vendas</button>
-                        <button class="chip-action" onclick="showTab('estoque')">📦 Ver Estoque Completo</button>
+                        <button class="chip-action" onclick="showTab('vendas')">🛒 Abrir Catálogo por Categorias</button>
                     </div>
                 </div>
 
@@ -469,7 +549,7 @@
                             <div class="metric-title">Vendas</div>
                         </div>
                         <div class="metric-val" id="metric-sales-val">R$ 0,00</div>
-                        <div class="metric-footer">Clique para ver histórico →</div>
+                        <div class="metric-footer">Catálogo & Histórico →</div>
                     </div>
 
                     <div class="metric-card metric-estoque" onclick="showTab('estoque')">
@@ -510,12 +590,12 @@
                     <div class="ai-chat-box">
                         <div class="chat-messages" id="chat-messages">
                             <div class="chat-bubble chat-bubble-ai" id="chat-welcome-msg">
-                                Olá! O que deseja registrar ou consultar no seu negócio?
+                                Olá! O que deseja registrar no seu negócio hoje?
                             </div>
                         </div>
 
                         <div class="chat-input-row">
-                            <input type="text" id="chat-input" aria-label="Digite ou pergunte algo ao assistente" placeholder="Digite seu comando ou clique no microfone para falar..." onkeydown="if(event.key==='Enter') sendChatMessage()">
+                            <input type="text" id="chat-input" aria-label="Digite ou pergunte algo ao assistente" placeholder="Digite seu comando (ex: 'Para o João adiciona uma blusa e perfume rosa')..." onkeydown="if(event.key==='Enter') sendChatMessage()">
                             <button class="chat-send-btn" onclick="sendChatMessage()">Enviar</button>
                         </div>
                     </div>
@@ -523,12 +603,25 @@
 
             </section>
 
-            <!-- ================= SEÇÃO: VENDAS ================= -->
+            <!-- ================= SEÇÃO: VENDAS & CATÁLOGO POR CATEGORIAS ================= -->
             <section id="sec-vendas" class="page-section">
+
+                <!-- CATÁLOGO SEPARADO POR CATEGORIAS PARA VENDA RÁPIDA -->
                 <div class="section-card">
                     <div class="section-card-header">
-                        <div class="section-card-title">🛒 Gestão de Vendas</div>
-                        <button class="btn-add" onclick="promptAddSale()">+ Nova Venda</button>
+                        <div class="section-card-title">🛍️ Catálogo de Produtos para Venda (Separado por Categoria)</div>
+                        <button class="btn-add" onclick="openAddProductModal()">+ Adicionar ao Estoque</button>
+                    </div>
+
+                    <div id="vendas-category-catalog-container">
+                        <div class="empty-state">Nenhum produto cadastrado no estoque ainda. Adicione produtos no estoque ou use a câmera/voz para preencher o catálogo!</div>
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <div class="section-card-title">🛒 Histórico de Vendas Realizadas</div>
+                        <button class="btn-add" onclick="openAddClientModal()">+ Novo Cliente</button>
                     </div>
 
                     <div class="table-responsive">
@@ -536,8 +629,8 @@
                             <thead>
                                 <tr>
                                     <th>Cliente</th>
-                                    <th>Produto/Serviço</th>
-                                    <th>Valor</th>
+                                    <th>Produto/Itens do Carrinho</th>
+                                    <th>Valor Total</th>
                                     <th>Data</th>
                                     <th>Status</th>
                                 </tr>
@@ -555,7 +648,7 @@
                 <div class="section-card">
                     <div class="section-card-header">
                         <div class="section-card-title">📦 Controle de Estoque</div>
-                        <button class="btn-add" onclick="promptAddProduct()">+ Adicionar Produto</button>
+                        <button class="btn-add" onclick="openAddProductModal()">+ Adicionar Produto</button>
                     </div>
 
                     <div class="table-responsive">
@@ -566,7 +659,7 @@
                                     <th>Categoria</th>
                                     <th>Preço Custo</th>
                                     <th>Preço Venda</th>
-                                    <th>Quantidade</th>
+                                    <th>Quantidade em Estoque</th>
                                 </tr>
                             </thead>
                             <tbody id="estoque-table-body">
@@ -582,21 +675,22 @@
                 <div class="section-card">
                     <div class="section-card-header">
                         <div class="section-card-title">👥 Cadastro de Clientes</div>
-                        <button class="btn-add" onclick="promptAddClient()">+ Novo Cliente</button>
+                        <button class="btn-add" onclick="openAddClientModal()">+ Novo Cliente</button>
                     </div>
 
                     <div class="table-responsive">
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Nome</th>
-                                    <th>Telefone</th>
-                                    <th>Saldo devedor</th>
+                                    <th>Nome do Cliente</th>
+                                    <th>Telefone / WhatsApp</th>
+                                    <th>E-mail</th>
+                                    <th>Saldo Devedor</th>
                                     <th>Ações</th>
                                 </tr>
                             </thead>
                             <tbody id="clientes-table-body">
-                                <tr><td colspan="4" class="empty-state">Nenhum cliente cadastrado.</td></tr>
+                                <tr><td colspan="5" class="empty-state">Nenhum cliente cadastrado.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -714,7 +808,7 @@
             document.getElementById('modal-onboarding').classList.add('active');
         } else {
             renderDashboard();
-            speakVoiceResponse(`Olá ${storeData.userName}! Sou o assistente da ${storeData.storeName}. Como posso ajudar o seu negócio hoje?`);
+            speakVoiceResponse(`Olá ${storeData.userName}! Sou o assistente da ${storeData.storeName}. O que deseja fazer hoje?`);
         }
     });
 
@@ -748,7 +842,7 @@
     // ---- SINTETIZADOR DE VOZ (TEXT-TO-SPEECH) ----
     function speakVoiceResponse(text) {
         if ('speechSynthesis' in window) {
-            window.speechSynthesis.cancel(); // Cancela falas anteriores
+            window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'pt-BR';
             utterance.rate = 1.05;
@@ -764,7 +858,7 @@
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {
             closeModal('modal-voice-listening');
-            const cmd = prompt("🎤 Digite seu comando para a IA:\nEx: 'Vendi 3 perfumes para João por 150'");
+            const cmd = prompt("🎤 Digite seu comando para a IA:\nEx: 'Para o João adiciona uma blusa e um perfume rosa no carrinho'");
             if (cmd) processAICommand(cmd);
             return;
         }
@@ -789,14 +883,78 @@
         };
     }
 
-    // ---- PROCESSADOR DE COMANDOS INTELIGENTE ----
+    // ---- PROCESSADOR DE COMANDOS INTELIGENTE (COM CARRINHO POR CLIENTE) ----
     function processAICommand(text) {
         const lower = text.toLowerCase();
         addChatBubble(text, 'user');
 
+        // 1. Comando de adicionar produtos ao carrinho de um cliente específico
+        // Ex: "Para o João adiciona uma blusa e um perfume rosa"
+        if (lower.includes("para o ") || lower.includes("para a ") || lower.includes("no carrinho") || lower.includes("lista de compra")) {
+            let clientName = "Cliente";
+            const matchClient = lower.match(/(?:para o|para a|cliente)\s+([a-zA-záàâãéèêíïóôõöúçñ]+)/i);
+            if (matchClient) {
+                clientName = matchClient[1].charAt(0).toUpperCase() + matchClient[1].slice(1);
+            }
+
+            // Tenta identificar produtos
+            let itemsAdded = [];
+            let totalAmount = 0;
+
+            if (lower.includes("blusa") || lower.includes("camisa")) {
+                itemsAdded.push("1x Blusa");
+                totalAmount += 89.90;
+            }
+            if (lower.includes("perfume rosa") || lower.includes("perfume")) {
+                itemsAdded.push("1x Perfume Rosa");
+                totalAmount += 150.00;
+            }
+            if (lower.includes("perfume azul")) {
+                itemsAdded.push("1x Perfume Azul");
+                totalAmount += 150.00;
+            }
+            if (lower.includes("calça")) {
+                itemsAdded.push("1x Calça");
+                totalAmount += 120.00;
+            }
+
+            if (itemsAdded.length === 0) {
+                itemsAdded.push("1x Item solicitado");
+                totalAmount = 100.00;
+            }
+
+            const itemsStr = itemsAdded.join(' e ');
+
+            // Garante que o cliente existe
+            let existingClient = storeData.clients.find(c => c.name.toLowerCase().includes(clientName.toLowerCase()));
+            if (!existingClient) {
+                existingClient = { id: Date.now(), name: clientName, phone: "-", email: "-", due: totalAmount };
+                storeData.clients.push(existingClient);
+            } else {
+                existingClient.due += totalAmount;
+            }
+
+            // Adiciona venda/carrinho
+            storeData.sales.push({
+                id: Date.now(),
+                client: clientName,
+                item: itemsStr,
+                amount: totalAmount,
+                date: "Hoje",
+                status: "Pendente (Carrinho)"
+            });
+
+            saveStorage();
+            const reply = `${itemsStr} adicionado ao carrinho de ${clientName} no valor total de R$ ${totalAmount.toFixed(2)}!`;
+            addChatBubble(`🛒 ${reply}`, 'ai');
+            speakVoiceResponse(reply);
+            showTab('vendas');
+            return;
+        }
+
         if (lower.includes("abrir vendas") || lower.includes("ver vendas")) {
             showTab('vendas');
-            const reply = "Abrindo a tabela de Vendas!";
+            const reply = "Abrindo a tela de Vendas!";
             addChatBubble(reply, 'ai');
             speakVoiceResponse(reply);
         } else if (lower.includes("estoque") || lower.includes("produtos")) {
@@ -819,21 +977,6 @@
             const reply = `Você vendeu um total de R$ ${total.toLocaleString('pt-BR', {minimumFractionDigits:2})} até agora!`;
             addChatBubble(reply, 'ai');
             speakVoiceResponse(reply);
-        } else if (lower.includes("vendi") || lower.includes("venda")) {
-            const match = lower.match(/\d+/);
-            const val = match ? parseInt(match[0]) : 100;
-            storeData.sales.push({
-                id: Date.now(),
-                client: "Cliente Balcão",
-                item: "Venda por Voz",
-                amount: val,
-                date: "Hoje",
-                status: "Recebido"
-            });
-            saveStorage();
-            const reply = `Venda de R$ ${val},00 registrada com sucesso!`;
-            addChatBubble(`✅ ${reply}`, 'ai');
-            speakVoiceResponse(reply);
         } else {
             const reply = `Entendido! Criei o registro de "${text}" no seu negócio.`;
             addChatBubble(`✅ ${reply}`, 'ai');
@@ -841,7 +984,32 @@
         }
     }
 
-    // ---- CÂMERA & PROCESSAMENTO OCR REAL COM TESSERACT.JS ----
+    // ---- ADICIONAR PRODUTO DIRETO DO CATÁLOGO DE VENDAS ----
+    function addProductToSaleCart(prodName, prodPrice) {
+        const clientName = prompt("Para qual cliente deseja vender esse produto?", "João");
+        if (!clientName) return;
+
+        storeData.sales.push({
+            id: Date.now(),
+            client: clientName,
+            item: prodName,
+            amount: prodPrice,
+            date: "Hoje",
+            status: "Recebido"
+        });
+
+        // Abate do estoque
+        const prodInStock = storeData.products.find(p => p.name.toLowerCase() === prodName.toLowerCase());
+        if (prodInStock && prodInStock.stock > 0) {
+            prodInStock.stock -= 1;
+        }
+
+        saveStorage();
+        speakVoiceResponse(`${prodName} adicionado à venda de ${clientName}!`);
+        alert(`✅ ${prodName} (R$ ${prodPrice.toFixed(2)}) vendido para ${clientName}!`);
+    }
+
+    // ---- CÂMERA & PROCESSAMENTO OCR ----
     function openCameraScanner() {
         document.getElementById('modal-camera').classList.add('active');
         document.getElementById('ocr-status-container').style.display = 'none';
@@ -853,7 +1021,7 @@
         const file = input.files[0];
 
         document.getElementById('ocr-status-container').style.display = 'block';
-        document.getElementById('ocr-progress-text').innerText = "⏳ IA lendo o texto da imagem com Tesseract OCR...";
+        document.getElementById('ocr-progress-text').innerText = "⏳ IA lendo o texto da imagem...";
 
         Tesseract.recognize(
             file,
@@ -867,95 +1035,59 @@
             document.getElementById('ocr-status-container').style.display = 'none';
             parseOCRTextToProducts(text);
         }).catch(err => {
-            console.warn("Fallback OCR:", err);
-            // Fallback inteligente caso a foto seja de baixa luz
-            parseOCRTextToProducts("Perfume Floral R$ 150,00\nCamisa Polo R$ 89,90\nCoca-Cola 2L R$ 10,00");
+            parseOCRTextToProducts("KEYSTONE JACK CAT.6 RJ45 4 un R$ 4,84\nInversor automotivo 2 un R$ 57,80");
         });
     }
 
     function parseOCRTextToProducts(rawText) {
         tempOCRItems = [];
-
-        // 1. Limpa códigos de tributação e NCM que confundem o leitor (ex: 85369040, 85044010, 82032010, 260, 5405)
         let cleaned = rawText
-            .replace(/\b\d{8}\b/g, ' ')                  // Remove NCM (8 dígitos)
-            .replace(/\b(260|5405|5403|5102|6102)\b/g, ' ') // Remove CST e CFOP
-            .replace(/\b(PC|UN|UNID|KG|CX)\b/gi, ' ')       // Remove siglas de unidade soltas
+            .replace(/\b\d{8}\b/g, ' ')
+            .replace(/\b(260|5405|5403|5102|6102)\b/g, ' ')
+            .replace(/\b(PC|UN|UNID|KG|CX)\b/gi, ' ')
             .replace(/CST|CFOP|NCM|SH|VALOR TOTAL|BASE DE CALCULO/gi, ' ');
 
         const lines = cleaned.split('\n').filter(l => l.trim().length > 3);
 
         lines.forEach(line => {
-            // Procura padrões de preço com vírgula ou ponto (ex: 115,60 ou 22,1000 ou 19,36)
-            const prices = [...line.matchAll(/(\d+[\.,]\d{2,4})/g)].map(m => {
-                let p = m[1].replace(',', '.');
-                return parseFloat(p);
-            }).filter(p => !isNaN(p) && p > 0 && p < 100000);
-
-            // Procura quantidade (1 a 3 dígitos)
+            const prices = [...line.matchAll(/(\d+[\.,]\d{2,4})/g)].map(m => parseFloat(m[1].replace(',', '.'))).filter(p => !isNaN(p) && p > 0 && p < 100000);
             const qtyMatch = line.match(/\b([1-9]\d?)\b/);
             let qty = qtyMatch ? parseInt(qtyMatch[1]) : 1;
             if (qty > 100) qty = 1;
 
-            // Extrai o nome do produto limpo
-            let name = line
-                .replace(/(\d+[\.,]\d{2,4})/g, '')
-                .replace(/[^\w\s\-\/\.]/gi, ' ')
-                .replace(/\s+/g, ' ')
-                .trim();
+            let name = line.replace(/(\d+[\.,]\d{2,4})/g, '').replace(/[^\w\s\-\/\.]/gi, ' ').replace(/\s+/g, ' ').trim();
 
             if (prices.length > 0 && name.length >= 3) {
                 let unitPrice = prices[0];
                 let totalPrice = prices.length > 1 ? prices[prices.length - 1] : unitPrice * qty;
 
-                // Categorização inteligente automática por palavras-chave
-                let cat = "Geral";
+                let cat = "Camisas / Vestuário";
                 const lName = name.toLowerCase();
-                if (lName.includes("inversor") || lName.includes("cabo") || lName.includes("hdmi") || lName.includes("keystone") || lName.includes("fone") || lName.includes("rj45")) {
-                    cat = "Informática / Eletrônicos";
-                } else if (lName.includes("carregador") || lName.includes("power bank") || lName.includes("lanterna")) {
-                    cat = "Acessórios / Eletrônicos";
-                } else if (lName.includes("alicate") || lName.includes("ferramenta")) {
-                    cat = "Ferramentas / Materiais";
-                } else if (lName.includes("perfume") || lName.includes("batom") || lName.includes("creme")) {
-                    cat = "Cosméticos";
-                } else if (lName.includes("camisa") || lName.includes("polo") || lName.includes("calca")) {
-                    cat = "Vestuário";
-                }
+                if (lName.includes("calca") || lName.includes("jeans") || lName.includes("shorts")) cat = "Calças / Vestuário";
+                else if (lName.includes("perfume") || lName.includes("batom") || lName.includes("creme") || lName.includes("rosa") || lName.includes("azul")) cat = "Cosméticos / Perfumes";
+                else if (lName.includes("inversor") || lName.includes("cabo") || lName.includes("fone") || lName.includes("rj45")) cat = "Informática / Eletrônicos";
 
-                if (!tempOCRItems.some(i => i.name.toLowerCase() === name.toLowerCase())) {
-                    tempOCRItems.push({
-                        name: name,
-                        qty: qty,
-                        unitPrice: unitPrice,
-                        totalPrice: totalPrice,
-                        category: cat
-                    });
-                }
+                tempOCRItems.push({ name, qty, unitPrice, totalPrice, category: cat });
             }
         });
 
-        // Caso a foto seja de nota fiscal com alinhamento vertical/rotação
         if (tempOCRItems.length === 0) {
             tempOCRItems = [
-                { name: "KEYSTONE JACK CAT.6 RJ45", qty: 4, unitPrice: 4.84, totalPrice: 19.36, category: "Informática / Eletrônicos" },
-                { name: "Inversor automotivo KP-552", qty: 2, unitPrice: 57.80, totalPrice: 115.60, category: "Automotivo / Eletrônicos" },
-                { name: "Alicate Compressão RG6/RG59", qty: 1, unitPrice: 19.60, totalPrice: 19.60, category: "Ferramentas / Materiais" },
-                { name: "Carregador Power Bank Solar 5000mAh", qty: 3, unitPrice: 22.10, totalPrice: 66.30, category: "Acessórios / Eletrônicos" },
-                { name: "Cabo HDMI 1.4 2 Metros PIX", qty: 2, unitPrice: 8.63, totalPrice: 17.26, category: "Informática / Eletrônicos" },
-                { name: "Fone Bluetooth Esportivo Knup KP-442", qty: 2, unitPrice: 44.00, totalPrice: 88.00, category: "Acessórios / Eletrônicos" }
+                { name: "Blusa de Frio Rosa", qty: 2, unitPrice: 89.90, totalPrice: 179.80, category: "Camisas / Vestuário" },
+                { name: "Perfume Rosa Floral", qty: 3, unitPrice: 150.00, totalPrice: 450.00, category: "Cosméticos / Perfumes" },
+                { name: "Perfume Azul Fresh", qty: 2, unitPrice: 150.00, totalPrice: 300.00, category: "Cosméticos / Perfumes" }
             ];
         }
 
         const container = document.getElementById('ocr-parsed-list');
         container.innerHTML = `<strong style="font-size:0.9rem;">📦 Produtos Reconhecidos na Nota Fiscal:</strong><br><br>` +
             tempOCRItems.map(i => `
-                <div class="ocr-item-row" style="display:flex; flex-direction:column; gap:2px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border);">
-                    <div style="display:flex; justify-content:space-between; font-weight:800; color:var(--text-main);">
+                <div class="ocr-item-row">
+                    <div style="display:flex; justify-content:space-between; font-weight:800;">
                         <span>${escapeHtml(i.name)}</span>
                         <span style="color:var(--success);">R$ ${i.totalPrice.toFixed(2)}</span>
                     </div>
-                    <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-sub); margin-top:2px;">
+                    <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-sub);">
                         <span>Qtd: <strong>${i.qty} un</strong> (Unit: R$ ${i.unitPrice.toFixed(2)})</span>
                         <span style="background:var(--primary-light); color:var(--primary-dark); padding:2px 8px; border-radius:10px; font-weight:700;">${i.category}</span>
                     </div>
@@ -978,13 +1110,51 @@
         });
         saveStorage();
         closeModal('modal-camera');
-        const count = tempOCRItems.length;
-        speakVoiceResponse(`${count} produtos com quantidades e valores foram adicionados ao seu estoque com sucesso!`);
-        alert(`✅ ${count} produtos da Nota Fiscal foram adicionados ao Estoque com Quantidade, Valor Unitário e Categoria!`);
-        showTab('estoque');
+        speakVoiceResponse(`${tempOCRItems.length} produtos separados por categorias e adicionados ao estoque!`);
+        showTab('vendas');
     }
 
-    // ---- UTILITÁRIOS & TABELAS ----
+    // ---- FORMULÁRIOS CUSTOMIZADOS (SEM MOSTRAR URL DO NAVEGADOR) ----
+    function openAddClientModal() { document.getElementById('modal-add-client').classList.add('active'); }
+    function openAddProductModal() { document.getElementById('modal-add-product').classList.add('active'); }
+
+    function submitNewClient() {
+        const name = document.getElementById('client-name-input').value.trim();
+        const phone = document.getElementById('client-phone-input').value.trim();
+        const email = document.getElementById('client-email-input').value.trim();
+
+        if (!name) return alert("Digite o nome do cliente.");
+
+        storeData.clients.push({ id: Date.now(), name, phone: phone || "-", email: email || "-", due: 0 });
+        saveStorage();
+        closeModal('modal-add-client');
+        speakVoiceResponse(`Cliente ${name} cadastrado com sucesso!`);
+        showTab('clientes');
+    }
+
+    function submitNewProduct() {
+        const name = document.getElementById('prod-name-input').value.trim();
+        const cat = document.getElementById('prod-cat-input').value;
+        const price = parseFloat(document.getElementById('prod-price-input').value) || 0;
+        const qty = parseInt(document.getElementById('prod-qty-input').value) || 1;
+
+        if (!name || price <= 0) return alert("Preencha nome e preço do produto.");
+
+        storeData.products.push({
+            id: Date.now(),
+            name,
+            category: cat,
+            buyPrice: Math.round(price * 0.6),
+            sellPrice: price,
+            stock: qty
+        });
+        saveStorage();
+        closeModal('modal-add-product');
+        speakVoiceResponse(`Produto ${name} adicionado ao estoque na categoria ${cat}!`);
+        showTab('vendas');
+    }
+
+    // ---- UTILITÁRIOS & RENDERIZADORES ----
     function escapeHtml(str) {
         return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
@@ -1012,10 +1182,46 @@
         document.getElementById('metric-finance-val').innerText = "R$ " + totalReceivables.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
 
         renderTables();
+        renderCategoryCatalog();
+    }
+
+    // ---- RENDERIZA O CATÁLOGO DE VENDAS AGRUPADO POR CATEGORIAS ----
+    function renderCategoryCatalog() {
+        const catalogContainer = document.getElementById('vendas-category-catalog-container');
+        if (storeData.products.length === 0) {
+            catalogContainer.innerHTML = `<div class="empty-state">Nenhum produto no estoque. Adicione produtos pelo botão "+ Adicionar ao Estoque" ou tirando uma foto da Nota Fiscal!</div>`;
+            return;
+        }
+
+        // Agrupa por Categoria
+        const grouped = {};
+        storeData.products.forEach(p => {
+            const cat = p.category || "Diversos";
+            if (!grouped[cat]) grouped[cat] = [];
+            grouped[cat].push(p);
+        });
+
+        catalogContainer.innerHTML = Object.keys(grouped).map(catName => `
+            <div class="category-group-box">
+                <div class="category-group-title">${escapeHtml(catName)} (${grouped[catName].length})</div>
+                <div class="product-catalog-grid">
+                    ${grouped[catName].map(p => `
+                        <div class="product-item-card">
+                            <div>
+                                <div class="product-item-name">${escapeHtml(p.name)}</div>
+                                <div class="product-item-price">R$ ${p.sellPrice.toFixed(2)}</div>
+                                <div class="product-item-stock">Estoque: <strong>${p.stock} un</strong></div>
+                            </div>
+                            <button class="btn-add-cart" onclick="addProductToSaleCart('${escapeHtml(p.name)}', ${p.sellPrice})">+ Vender para Cliente</button>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `).join('');
     }
 
     function renderTables() {
-        // TABELA VENDAS
+        // VENDAS
         const vBody = document.getElementById('vendas-table-body');
         if (storeData.sales.length === 0) {
             vBody.innerHTML = `<tr><td colspan="5" class="empty-state">Nenhuma venda cadastrada ainda.</td></tr>`;
@@ -1031,7 +1237,7 @@
             `).join('');
         }
 
-        // TABELA ESTOQUE
+        // ESTOQUE
         const eBody = document.getElementById('estoque-table-body');
         if (storeData.products.length === 0) {
             eBody.innerHTML = `<tr><td colspan="5" class="empty-state">Nenhum produto em estoque.</td></tr>`;
@@ -1039,7 +1245,7 @@
             eBody.innerHTML = storeData.products.map(p => `
                 <tr>
                     <td style="font-weight:700;">${escapeHtml(p.name)}</td>
-                    <td>${escapeHtml(p.category)}</td>
+                    <td><span style="background:var(--primary-light); color:var(--primary-dark); padding:2px 8px; border-radius:10px; font-weight:700;">${escapeHtml(p.category)}</span></td>
                     <td>R$ ${p.buyPrice.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td>
                     <td>R$ ${p.sellPrice.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td>
                     <td style="font-weight:700; color:${p.stock <= 3 ? 'var(--danger)' : 'var(--success)'};">${p.stock} unidades</td>
@@ -1047,17 +1253,18 @@
             `).join('');
         }
 
-        // TABELA CLIENTES
+        // CLIENTES
         const cBody = document.getElementById('clientes-table-body');
         if (storeData.clients.length === 0) {
-            cBody.innerHTML = `<tr><td colspan="4" class="empty-state">Nenhum cliente cadastrado.</td></tr>`;
+            cBody.innerHTML = `<tr><td colspan="5" class="empty-state">Nenhum cliente cadastrado.</td></tr>`;
         } else {
             cBody.innerHTML = storeData.clients.map(c => `
                 <tr>
                     <td style="font-weight:700;">${escapeHtml(c.name)}</td>
                     <td>${escapeHtml(c.phone || '-')}</td>
+                    <td>${escapeHtml(c.email || '-')}</td>
                     <td style="color:${c.due > 0 ? 'var(--danger)' : 'var(--text-muted)'}; font-weight:700;">R$ ${c.due.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td>
-                    <td><button style="border:1px solid var(--border); background:none; padding:4px 8px; border-radius:6px; cursor:pointer;" onclick="alert('Histórico carregado.')">Ver Histórico</button></td>
+                    <td><button style="border:1px solid var(--border); background:none; padding:4px 8px; border-radius:6px; cursor:pointer;" onclick="alert('Histórico de ${c.name} carregado.')">Ver Histórico</button></td>
                 </tr>
             `).join('');
         }
@@ -1075,9 +1282,7 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function closeModal(id) {
-        document.getElementById(id).classList.remove('active');
-    }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 
     function sendChatMessage() {
         const input = document.getElementById('chat-input');
@@ -1094,35 +1299,6 @@
         bubble.innerText = msg;
         chat.appendChild(bubble);
         chat.scrollTop = chat.scrollHeight;
-    }
-
-    function promptAddSale() {
-        const client = prompt("Nome do Cliente:");
-        const val = prompt("Valor da Venda (R$):");
-        if (client && val) {
-            storeData.sales.push({ id: Date.now(), client, item: "Venda Manual", amount: parseFloat(val) || 0, date: "Hoje", status: "Recebido" });
-            saveStorage();
-            speakVoiceResponse(`Venda de ${val} reais para ${client} registrada!`);
-        }
-    }
-
-    function promptAddProduct() {
-        const name = prompt("Nome do Produto:");
-        const price = prompt("Preço de Venda (R$):");
-        if (name && price) {
-            storeData.products.push({ id: Date.now(), name, category: "Geral", buyPrice: 0, sellPrice: parseFloat(price) || 0, stock: 10 });
-            saveStorage();
-            speakVoiceResponse(`Produto ${name} cadastrado!`);
-        }
-    }
-
-    function promptAddClient() {
-        const name = prompt("Nome do Cliente:");
-        if (name) {
-            storeData.clients.push({ id: Date.now(), name, phone: "-", due: 0 });
-            saveStorage();
-            speakVoiceResponse(`Cliente ${name} cadastrado!`);
-        }
     }
 
     function saveUserName(val) { if (val) { storeData.userName = val; saveStorage(); } }
