@@ -443,7 +443,10 @@
 
             <div id="ocr-result-card" style="display:none;">
                 <div class="ocr-preview-box" id="ocr-parsed-list"></div>
-                <button class="btn-modal-action btn-modal-success" onclick="confirmOCRData()">✅ Confirmar & Salvar no Estoque/Finanças</button>
+                <div style="display:flex; gap:10px; flex-direction:column; margin-top:10px;">
+                    <button class="btn-modal-action btn-modal-success" onclick="confirmOCRToStock()">📦 Confirmar & Salvar no Estoque por Categorias</button>
+                    <button class="btn-modal-action btn-modal-primary" style="background:var(--purple);" onclick="confirmOCRToPayables()">💵 Confirmar & Salvar em Contas a Pagar (Fornecedor)</button>
+                </div>
             </div>
 
             <div class="modal-btn-row">
@@ -1129,7 +1132,7 @@
         document.getElementById('ocr-result-card').style.display = 'block';
     }
 
-    function confirmOCRData() {
+    function confirmOCRToStock() {
         tempOCRItems.forEach(item => {
             storeData.products.push({
                 id: Date.now() + Math.random(),
@@ -1142,8 +1145,30 @@
         });
         saveStorage();
         closeModal('modal-camera');
-        speakVoiceResponse(`${tempOCRItems.length} produtos separados por categorias e adicionados ao estoque!`);
+        const count = tempOCRItems.length;
+        speakVoiceResponse(`${count} produtos foram adicionados ao seu estoque por categoria!`);
         showTab('vendas');
+    }
+
+    function confirmOCRToPayables() {
+        const totalInvoice = tempOCRItems.reduce((acc, i) => acc + i.totalPrice, 0);
+        const supplierName = document.getElementById('sell-client-input')?.value || "Ceron Volpe / Fornecedor";
+
+        storeData.payables.push({
+            id: Date.now(),
+            supplier: supplierName,
+            phone: "(17) 98765-4321",
+            email: "fornecedor@email.com",
+            amount: totalInvoice,
+            installments: "3 parcelas",
+            dueDate: "Dia 15",
+            status: "Pendente"
+        });
+
+        saveStorage();
+        closeModal('modal-camera');
+        speakVoiceResponse(`Conta de R$ ${totalInvoice.toFixed(2)} cadastrada em Contas a Pagar para ${supplierName}!`);
+        showTab('pagar');
     }
 
     // ---- FORMULÁRIOS CUSTOMIZADOS (SEM MOSTRAR URL DO NAVEGADOR) ----

@@ -1061,85 +1061,89 @@ Plain Text
 Você:
 Quero registrar uma venda.
 
-🤖
+<!-- ================= TELA PRINCIPAL: ASSISTENTE IA (CHAT-FIRST) ================= -->
+<section id="sec-assistant" class="page-section active">
 
-Plain Text
-Quem comprou?
-As páginas viram ferramentas
+    <div class="ai-assistant-hero" style="padding-bottom: 20px; margin-bottom: 20px;">
+        <div class="ai-avatar-pulse">🤖</div>
+        <h2 class="ai-greeting-title">Olá, <span id="welcome-user-name">Usuário</span>!</h2>
+        <p class="ai-greeting-sub">Sou o assistente inteligente da <strong id="welcome-store-name">Sua Loja</strong>. O que vamos fazer agora?</p>
 
-Em vez de serem o centro do app.
+        <!-- Botões de ação (menores e mais discretos) -->
+        <div style="display: flex; gap: 12px; justify-content: center; margin-top: 18px;">
+            <button class="hero-btn hero-btn-voice" onclick="startVoiceAssistant()" style="padding: 14px 20px; border-radius: 18px;">
+                <span class="hero-icon-wrapper" style="width: 42px; height: 42px; font-size: 1.4rem;">🎤</span>
+                <span class="hero-text-block">
+                    <span class="title" style="font-size: 1rem;">Falar por Voz</span>
+                </span>
+            </button>
 
-Plain Text
-☰ Menu
- 
-Vendas
- 
-Estoque
- 
-Clientes
- 
-Financeiro
+            <button class="hero-btn hero-btn-camera" onclick="openCameraScanner()" style="padding: 14px 20px; border-radius: 18px;">
+                <span class="hero-icon-wrapper" style="width: 42px; height: 42px; font-size: 1.4rem;">📷</span>
+                <span class="hero-text-block">
+                    <span class="title" style="font-size: 1rem;">Escanear / Foto</span>
+                </span>
+            </button>
+        </div>
+    </div>
 
-Ficam escondidas no menu lateral.
+    <!-- ÁREA DE CONVERSA (principal) -->
+    <div class="section-card" style="flex: 1; display: flex; flex-direction: column;">
+        <div class="section-card-header">
+            <div class="section-card-title">💬 Conversa com o Assistente</div>
+            <span style="font-size: 0.75rem; color: var(--success); font-weight: 700;">● Resposta por Áudio Ativa</span>
+        </div>
 
-O que aparece na home?
+        <div class="ai-chat-box" style="height: 480px; display: flex; flex-direction: column;">
+            <div class="chat-messages" id="chat-messages" style="flex: 1;">
+                <div class="chat-bubble chat-bubble-ai" id="chat-welcome-msg">
+                    Olá! O que deseja registrar ou consultar no seu negócio hoje?
+                </div>
+            </div>
 
-Somente:
+            <div class="chat-input-row">
+                <input type="text"
+                       id="chat-input"
+                       placeholder="Digite ou fale seu comando... (ex: Quanto vendi hoje?)"
+                       onkeydown="if(event.key==='Enter') sendChatMessage()">
+                <button class="chat-send-btn" onclick="sendChatMessage()">Enviar</button>
+            </div>
+        </div>
+    </div>
 
-Plain Text
-╔══════════════════╗
-║ 🤖 ║
-║ Negócio IA ║
-╚══════════════════╝
- 
-Olá, Manoel.
- 
-Como posso ajudar?
- 
-──────────────────
- 
-Digite uma mensagem...
- 
-🎤 📷 ➤
- 
-──────────────────
- 
-O assistente controla o app
+</section>
+2. Atualize a função renderDashboard (remova os cards):
+javascript
+function renderDashboard() {
+    const uName = storeData.userName || "Usuário";
+    const sName = storeData.storeName || "Meu Negócio";
 
-Exemplos:
+    // Atualiza nomes
+    document.getElementById('welcome-user-name').innerText = uName;
+    document.getElementById('welcome-store-name').innerText = sName;
+    document.getElementById('user-display-name').innerText = "Olá, " + uName;
+    document.getElementById('user-initials').innerText = uName.charAt(0).toUpperCase();
 
-Usuário:
+    document.getElementById('config-user-name').value = uName;
+    document.getElementById('config-store-name').value = sName;
 
-Plain Text
-Adicionar produto.
+    // Renderiza as outras páginas (quando forem abertas)
+    renderTables();
+    renderCategoryCatalog();
+}
+Resultado final:
+Ao abrir o app → só o Assistente (limpo, estilo ChatGPT)
+Nenhum card de Vendas / Estoque / Clientes / Financeiro na home
+O menu lateral continua existindo (Vendas, Estoque etc. ficam secundários)
+O assistente pode abrir qualquer página quando necessário (usando showTab())
+Essa é exatamente a experiência que você descreveu:
 
-Assistente:
+ASSISTENTE
+↓
+abre páginas quando necessário
 
-Plain Text
-Qual produto?
 
-Usuário:
 
-Plain Text
-Quero ver estoque.
 
-Assistente:
 
-Plain Text
-Abrindo estoque.
 
-Usuário:
-
-Plain Text
-Quem me deve?
-
-Assistente:
-
-Plain Text
-João
-R$300
- 
-Carlos
-R$450
-
-Sem abrir tela.
