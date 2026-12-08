@@ -753,6 +753,17 @@
         const modalOnboard = document.getElementById('modal-onboarding');
         if (modalOnboard) modalOnboard.classList.remove('active');
         renderDashboard();
+
+        // GARANTIR QUE OS BOTÕES RESPONDEM A CLIQUES EM QUALQUER DISPOSITIVO / CACHE
+        document.querySelectorAll('.hero-btn-voice, .whatsapp-mic-btn').forEach(el => {
+            el.onclick = (e) => { e.preventDefault(); startVoiceAssistant(); };
+        });
+        document.querySelectorAll('.hero-btn-camera, .whatsapp-icon-btn').forEach(el => {
+            el.onclick = (e) => { e.preventDefault(); triggerCameraCapture(); };
+        });
+        document.querySelectorAll('.menu-dots-btn').forEach(el => {
+            el.onclick = (e) => { e.preventDefault(); toggleSidebarMenu(); };
+        });
     });
 
     function loadDataFromStorage() {
