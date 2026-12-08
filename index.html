@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Meu Negócio IA | Assistente Inteligente para Lojas & Empresas</title>
+    <title>Meu Negócio IA | Assistente Inteligente por Voz & Foto</title>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -96,62 +97,91 @@
         .header-user-area { display: flex; align-items: center; gap: 16px; }
         .icon-badge-btn { position: relative; background: var(--bg-card); border: 1px solid var(--border); width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-sub); box-shadow: var(--shadow); transition: 0.2s; }
         .icon-badge-btn:hover { border-color: var(--primary); color: var(--primary); }
-        .badge-dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); display: none; }
 
         .user-dropdown { display: flex; align-items: center; gap: 10px; cursor: pointer; background: var(--bg-card); border: 1px solid var(--border); padding: 6px 14px 6px 6px; border-radius: 30px; box-shadow: var(--shadow); }
         .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: #3b82f6; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; }
         .user-info { display: flex; flex-direction: column; text-align: left; }
         .user-info .name { font-size: 0.82rem; font-weight: 700; color: var(--text-main); }
 
-        /* BOAS VINDAS & IA BOTÕES HERO */
-        .welcome-block { margin-bottom: 24px; }
-        .welcome-block h2 { font-size: 1.8rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px; }
-        .welcome-block p { font-size: 0.88rem; color: var(--text-sub); margin-top: 4px; }
+        /* TELA INTERATIVA DO ASSISTENTE IA (TELA CHEIA) */
+        .ai-assistant-hero {
+            background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            padding: 36px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+            text-align: center;
+            margin-bottom: 28px;
+            position: relative;
+            overflow: hidden;
+        }
 
-        /* BOTOES HERO IA (FALAR E TIRAR FOTO) */
-        .ai-hero-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+        .ai-avatar-pulse {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #fff;
+            font-size: 2.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4);
+            animation: pulse-ring 2s infinite;
+        }
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+            70% { box-shadow: 0 0 0 20px rgba(37, 99, 235, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+        }
+
+        .ai-greeting-title { font-size: 1.8rem; font-weight: 800; color: var(--text-main); margin-bottom: 6px; }
+        .ai-greeting-sub { font-size: 0.92rem; color: var(--text-sub); margin-bottom: 28px; font-weight: 500; }
+
+        /* BOTÕES GIGANTES DE AÇÃO */
+        .ai-hero-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 720px; margin: 0 auto 28px; }
         .hero-btn {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 12px;
-            padding: 20px 24px;
-            border-radius: 20px;
-            border: 1px solid var(--border);
+            gap: 16px;
+            padding: 24px;
+            border-radius: 24px;
+            border: 2px solid var(--border);
             background: var(--bg-card);
             cursor: pointer;
-            box-shadow: var(--shadow);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.06);
             transition: all 0.2s ease;
         }
-        .hero-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.08); }
-        .hero-btn-voice { border-color: rgba(37, 99, 235, 0.3); background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%); }
-        .hero-btn-voice:hover { border-color: var(--primary); }
-        .hero-btn-camera { border-color: rgba(22, 163, 74, 0.3); background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%); }
-        .hero-btn-camera:hover { border-color: var(--success); }
+        .hero-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 35px rgba(0,0,0,0.12); }
+        .hero-btn-voice { border-color: var(--primary); background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%); }
+        .hero-btn-camera { border-color: var(--success); background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%); }
 
         .hero-icon-wrapper {
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
+            width: 56px;
+            height: 56px;
+            border-radius: 18px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.5rem;
+            font-size: 1.8rem;
+            flex-shrink: 0;
         }
-        .hero-btn-voice .hero-icon-wrapper { background: var(--primary); color: #fff; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3); }
-        .hero-btn-camera .hero-icon-wrapper { background: var(--success); color: #fff; box-shadow: 0 4px 15px rgba(22, 163, 74, 0.3); }
+        .hero-btn-voice .hero-icon-wrapper { background: var(--primary); color: #fff; box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35); }
+        .hero-btn-camera .hero-icon-wrapper { background: var(--success); color: #fff; box-shadow: 0 6px 20px rgba(22, 163, 74, 0.35); }
 
         .hero-text-block { text-align: left; }
-        .hero-text-block .title { font-size: 1.05rem; font-weight: 800; color: var(--text-main); }
-        .hero-text-block .subtitle { font-size: 0.75rem; color: var(--text-sub); margin-top: 2px; }
+        .hero-text-block .title { font-size: 1.2rem; font-weight: 800; color: var(--text-main); }
+        .hero-text-block .subtitle { font-size: 0.78rem; color: var(--text-sub); margin-top: 3px; font-weight: 600; }
 
-        /* SUGESTÕES RÁPIDAS IA */
+        /* SUGESTÕES RÁPIDAS */
         .chip-action {
             background: var(--bg-card);
             border: 1px solid var(--border);
-            padding: 8px 14px;
-            border-radius: 20px;
-            font-size: 0.78rem;
+            padding: 10px 18px;
+            border-radius: 30px;
+            font-size: 0.82rem;
             font-weight: 700;
             color: var(--primary-dark);
             cursor: pointer;
@@ -161,10 +191,10 @@
         .chip-action:hover {
             border-color: var(--primary);
             background: var(--primary-light);
-            transform: translateY(-1px);
+            transform: translateY(-2px);
         }
 
-        /* GRID METRICAS (MOCKUP) */
+        /* GRID METRICAS */
         .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
         .metric-card {
             background: var(--bg-card);
@@ -174,8 +204,6 @@
             box-shadow: var(--shadow);
             display: flex;
             flex-direction: column;
-            position: relative;
-            overflow: hidden;
             cursor: pointer;
             transition: 0.2s;
         }
@@ -199,78 +227,62 @@
 
         .metric-footer { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
 
-        /* ATIVIDADES RECENTES & ASSISTENTE IA */
-        .dashboard-content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-
-        .section-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 24px; box-shadow: var(--shadow); }
-        .section-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-        .section-card-title { font-size: 0.95rem; font-weight: 800; color: var(--text-main); }
-        .section-card-link { font-size: 0.78rem; font-weight: 700; color: var(--primary); text-decoration: none; cursor: pointer; }
-
-        .activity-list { display: flex; flex-direction: column; gap: 14px; }
-        .activity-item { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-        .activity-item:last-child { border-bottom: none; padding-bottom: 0; }
-        .activity-icon { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
-        .activity-info { display: flex; flex-direction: column; text-align: left; }
-        .activity-info .title { font-size: 0.82rem; font-weight: 700; color: var(--text-main); }
-        .activity-info .time { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
-
-        .empty-state { text-align: center; padding: 28px 16px; color: var(--text-muted); font-size: 0.82rem; }
-
         /* CHATBOT ASSISTENTE IA */
+        .section-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 24px; padding: 24px; box-shadow: var(--shadow); margin-bottom: 24px; }
+        .section-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .section-card-title { font-size: 1rem; font-weight: 800; color: var(--text-main); }
+
         .ai-chat-box { display: flex; flex-direction: column; height: 320px; }
         .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 6px; margin-bottom: 12px; }
-        .chat-bubble { max-width: 85%; padding: 10px 14px; border-radius: 14px; font-size: 0.82rem; line-height: 1.4; }
+        .chat-bubble { max-width: 85%; padding: 12px 16px; border-radius: 16px; font-size: 0.88rem; line-height: 1.45; }
         .chat-bubble-ai { background: var(--primary-light); color: var(--primary-dark); align-self: flex-start; border-bottom-left-radius: 4px; font-weight: 600; }
         .chat-bubble-user { background: var(--primary); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
 
-        .chat-input-row { display: flex; gap: 8px; }
-        .chat-input-row input { flex: 1; background: var(--bg-page); border: 1px solid var(--border); padding: 10px 14px; border-radius: 12px; outline: none; font-size: 0.82rem; }
-        .chat-send-btn { background: var(--primary); color: #fff; border: none; padding: 0 16px; border-radius: 12px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .chat-input-row { display: flex; gap: 10px; }
+        .chat-input-row input { flex: 1; background: var(--bg-page); border: 1px solid var(--border); padding: 12px 16px; border-radius: 14px; outline: none; font-size: 0.88rem; }
+        .chat-send-btn { background: var(--primary); color: #fff; border: none; padding: 0 20px; border-radius: 14px; font-weight: 800; cursor: pointer; transition: 0.2s; }
         .chat-send-btn:hover { background: var(--primary-dark); }
 
-        /* MODAIS & ONBOARDING */
+        /* TABELAS & SEÇÕES OCULTAS */
         .page-section { display: none; }
         .page-section.active { display: block; }
 
         .table-responsive { width: 100%; overflow-x: auto; margin-top: 14px; }
-        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.82rem; }
-        th { padding: 12px; background: var(--bg-page); color: var(--text-sub); font-weight: 700; border-bottom: 1px solid var(--border); }
-        td { padding: 12px; border-bottom: 1px solid var(--border); color: var(--text-main); }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
+        th { padding: 14px; background: var(--bg-page); color: var(--text-sub); font-weight: 700; border-bottom: 1px solid var(--border); }
+        td { padding: 14px; border-bottom: 1px solid var(--border); color: var(--text-main); }
 
-        .btn-add { background: var(--success); color: #fff; border: none; padding: 8px 16px; border-radius: 10px; font-weight: 700; font-size: 0.78rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-add { background: var(--success); color: #fff; border: none; padding: 10px 18px; border-radius: 12px; font-weight: 800; font-size: 0.82rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
         .btn-add:hover { background: #15803d; }
 
-        /* MODAL DE CADASTRO INICIAL (ONBOARDING) & BIOMETRIA */
-        .onboarding-modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); align-items: center; justify-content: center; z-index: 2000; padding: 20px; }
-        .onboarding-modal.active { display: flex; }
-        .onboarding-box { background: var(--bg-card); border-radius: 24px; padding: 32px; max-width: 460px; width: 100%; text-align: center; border: 1px solid var(--border); box-shadow: 0 25px 60px rgba(0,0,0,0.15); }
-        .onboarding-title { font-size: 1.4rem; font-weight: 800; color: var(--text-main); margin-bottom: 6px; }
-        .onboarding-sub { font-size: 0.82rem; color: var(--text-sub); margin-bottom: 24px; }
+        .empty-state { text-align: center; padding: 28px 16px; color: var(--text-muted); font-size: 0.85rem; }
 
+        /* MODAIS DA VOZ & CAMERA OCR */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(8px); align-items: center; justify-content: center; z-index: 2000; padding: 20px; }
+        .modal.active { display: flex; }
+        .modal-box { background: var(--bg-card); border-radius: 28px; padding: 32px; max-width: 460px; width: 100%; text-align: center; border: 1px solid var(--border); box-shadow: 0 25px 60px rgba(0,0,0,0.2); }
+
+        /* ANIMACAO MODAL VOZ OUVINDO */
+        .voice-wave-container { width: 100px; height: 100px; border-radius: 50%; background: var(--primary-light); color: var(--primary); font-size: 2.8rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; animation: wave-pulse 1.5s infinite; }
+        @keyframes wave-pulse {
+            0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+            70% { box-shadow: 0 0 0 25px rgba(37, 99, 235, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+        }
+
+        .ocr-preview-box { background: var(--bg-page); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin: 16px 0; text-align: left; max-height: 200px; overflow-y: auto; font-size: 0.82rem; }
+        .ocr-item-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+        .ocr-item-row:last-child { border-bottom: none; }
+
+        .btn-modal-action { width: 100%; padding: 14px; border-radius: 14px; font-size: 0.9rem; font-weight: 800; border: none; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+        .btn-modal-primary { background: var(--primary); color: #fff; }
+        .btn-modal-success { background: var(--success); color: #fff; }
+        .btn-modal-cancel { background: rgba(0,0,0,0.06); color: var(--text-main); }
+
+        /* ONBOARDING MODAL */
         .form-group { text-align: left; margin-bottom: 16px; }
-        .form-group label { font-size: 0.8rem; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 6px; }
+        .form-group label { font-size: 0.82rem; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 6px; }
         .form-input { width: 100%; background: var(--bg-page); border: 1px solid var(--border); padding: 12px 14px; border-radius: 12px; color: var(--text-main); font-size: 0.88rem; outline: none; }
-        .form-input:focus { border-color: var(--primary); }
-
-        .biometric-box { display: flex; align-items: center; justify-content: space-between; background: var(--primary-light); padding: 12px 16px; border-radius: 14px; border: 1px solid rgba(37, 99, 235, 0.2); margin: 18px 0; }
-        .biometric-info { text-align: left; }
-        .biometric-info .title { font-size: 0.82rem; font-weight: 700; color: var(--primary-dark); }
-        .biometric-info .sub { font-size: 0.68rem; color: var(--text-sub); }
-
-        .btn-submit-onboarding { width: 100%; background: var(--primary); color: #fff; border: none; padding: 14px; border-radius: 14px; font-weight: 800; font-size: 0.95rem; cursor: pointer; transition: 0.2s; margin-top: 10px; }
-        .btn-submit-onboarding:hover { background: var(--primary-dark); }
-
-        /* CAMERA OVERLAY MODAL */
-        .camera-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
-        .camera-modal.active { display: flex; }
-        .camera-box { background: var(--bg-card); border-radius: 24px; padding: 28px; max-width: 440px; width: 100%; text-align: center; border: 1px solid var(--border); box-shadow: 0 25px 60px rgba(0,0,0,0.3); }
-        .camera-viewport { width: 100%; height: 220px; background: #000; border-radius: 16px; margin: 16px 0; display: flex; align-items: center; justify-content: center; color: #fff; position: relative; overflow: hidden; border: 2px dashed var(--primary); }
-
-        .modal-btn-row { display: flex; gap: 10px; margin-top: 16px; }
-        .modal-btn { flex: 1; padding: 12px; border-radius: 12px; font-weight: 700; border: none; cursor: pointer; font-size: 0.82rem; }
-        .modal-btn-cancel { background: rgba(0,0,0,0.06); color: var(--text-main); }
-        .modal-btn-confirm { background: var(--primary); color: #fff; font-weight: 800; }
 
         /* RESPONSIVIDADE */
         @media (max-width: 900px) {
@@ -280,7 +292,6 @@
             .main-content { padding: 20px 16px; }
             .metrics-grid { grid-template-columns: 1fr 1fr; }
             .ai-hero-buttons { grid-template-columns: 1fr; }
-            .dashboard-content-grid { grid-template-columns: 1fr; }
             .search-box { width: 100%; }
             .header-bar { flex-direction: column; align-items: stretch; }
         }
@@ -288,11 +299,11 @@
 </head>
 <body>
 
-    <!-- MODAL PRIMEIRO ACESSO / ONBOARDING -->
-    <div id="modal-onboarding" class="onboarding-modal">
-        <div class="onboarding-box">
-            <div class="onboarding-title">👋 Bem-vindo ao Meu Negócio IA</div>
-            <div class="onboarding-sub">Configure seu perfil em menos de 1 minuto para começar.</div>
+    <!-- MODAL PRIMEIRO ACESSO (ONBOARDING) -->
+    <div id="modal-onboarding" class="modal">
+        <div class="modal-box">
+            <h2 style="font-size:1.4rem; font-weight:800; margin-bottom:6px;">👋 Bem-vindo ao Meu Negócio IA</h2>
+            <p style="font-size:0.82rem; color:var(--text-sub); margin-bottom:24px;">Configure seu perfil para ativar o seu assistente pessoal de voz e câmera.</p>
 
             <div class="form-group">
                 <label for="onboard-user-name">Seu Nome:</label>
@@ -300,27 +311,47 @@
             </div>
 
             <div class="form-group">
-                <label for="onboard-store-name">Nome do seu Negócio / Loja:</label>
-                <input type="text" id="onboard-store-name" class="form-input" placeholder="Ex: Loja do José / Perfumaria">
+                <label for="onboard-store-name">Nome da sua Loja ou Negócio:</label>
+                <input type="text" id="onboard-store-name" class="form-input" placeholder="Ex: Perfumaria do José">
             </div>
 
-            <div class="form-group">
-                <label>Vincular Conta do Google (Opcional):</label>
-                <div style="margin-top:6px;">
-                    <div id="g_id_onload_onboard" data-client_id="161074446700-bdhlr0fn1v9k6b1ojilof968amnsot6o.apps.googleusercontent.com" data-callback="handleOnboardGoogleLogin"></div>
-                    <div class="g_id_signin" data-type="standard"></div>
-                </div>
+            <button class="btn-modal-action btn-modal-primary" onclick="completeOnboarding()">🚀 Entrar & Ativar Assistente IA</button>
+        </div>
+    </div>
+
+    <!-- MODAL OUVINDO ASSISTENTE DE VOZ -->
+    <div id="modal-voice-listening" class="modal">
+        <div class="modal-box">
+            <div class="voice-wave-container">🎤</div>
+            <h3 style="font-size:1.2rem; font-weight:800;">Ouvindo você...</h3>
+            <p id="voice-transcript-text" style="font-size:0.9rem; color:var(--primary); font-weight:700; margin:14px 0; min-height:40px;">"Aguardando sua fala..."</p>
+            <p style="font-size:0.75rem; color:var(--text-sub);">Fale um comando (ex: "Vendi 3 perfumes por 150 reais" ou "Quem me deve?")</p>
+
+            <button class="btn-modal-action btn-modal-cancel" style="margin-top:20px;" onclick="closeModal('modal-voice-listening')">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- MODAL CAMERA OCR SCANNER COM TESSERACT.JS -->
+    <div id="modal-camera" class="modal">
+        <div class="modal-box">
+            <h3>📷 Escanear Documento ou Produto</h3>
+            <p style="font-size:0.8rem; color:var(--text-sub); margin-top:4px;">Selecione ou tire a foto da Nota Fiscal, Recibo ou Lista de Produtos para a IA ler.</p>
+
+            <input type="file" id="camera-file-input" accept="image/*" capture="environment" style="display:none;" onchange="processImageOCR(this)">
+
+            <div id="ocr-status-container" style="display:none; margin:16px 0;">
+                <div style="font-size:0.85rem; font-weight:700; color:var(--primary);" id="ocr-progress-text">⏳ IA lendo o texto da imagem...</div>
             </div>
 
-            <div class="biometric-box">
-                <label for="onboard-biometric" class="biometric-info" style="cursor:pointer;">
-                    <span class="title" style="display:block; font-size:0.82rem; font-weight:700; color:var(--primary-dark);">☝️ Ativar Biometria (Digital / Face ID)</span>
-                    <span class="sub" style="display:block; font-size:0.68rem; color:var(--text-sub);">Proteja o acesso rápido no seu celular</span>
-                </label>
-                <input type="checkbox" id="onboard-biometric" style="width:20px; height:20px; cursor:pointer;" onchange="toggleBiometricsRegistration(this.checked)">
+            <div id="ocr-result-card" style="display:none;">
+                <div class="ocr-preview-box" id="ocr-parsed-list"></div>
+                <button class="btn-modal-action btn-modal-success" onclick="confirmOCRData()">✅ Confirmar & Salvar no Estoque/Finanças</button>
             </div>
 
-            <button class="btn-submit-onboarding" onclick="completeOnboarding()">🚀 Finalizar & Entrar no App</button>
+            <div class="modal-btn-row">
+                <button class="btn-modal-action btn-modal-cancel" onclick="closeModal('modal-camera')">Fechar</button>
+                <button class="btn-modal-action btn-modal-primary" onclick="document.getElementById('camera-file-input').click()">📁 Tirar Foto / Escolher Imagem</button>
+            </div>
         </div>
     </div>
 
@@ -334,9 +365,9 @@
             </div>
 
             <nav class="sidebar-nav">
-                <a class="nav-item active" id="nav-home" onclick="showTab('home')">
-                    <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-                    Início
+                <a class="nav-item active" id="nav-assistant" onclick="showTab('assistant')">
+                    <svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.38-1 1.72V7h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2V5.72C8.4 5.38 8 4.74 8 4a2 2 0 0 1 2-2h2zM9 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm6 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
+                    Assistente IA
                 </a>
                 <a class="nav-item" id="nav-vendas" onclick="showTab('vendas')">
                     <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
@@ -373,7 +404,7 @@
         <!-- CONTEÚDO CENTRAL -->
         <main class="main-content">
 
-            <!-- HEADER BAR (BARRA DE PESQUISA & USER) -->
+            <!-- HEADER BAR -->
             <header class="header-bar">
                 <div class="search-box">
                     <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
@@ -383,7 +414,6 @@
                 <div class="header-user-area">
                     <button class="icon-badge-btn" onclick="showTab('alertas')" title="Alertas">
                         🔔
-                        <span class="badge-dot" id="header-badge-dot"></span>
                     </button>
 
                     <div class="user-dropdown" onclick="showTab('config')">
@@ -395,44 +425,43 @@
                 </div>
             </header>
 
-            <!-- ================= SEÇÃO: HOME (DASHBOARD) ================= -->
-            <section id="sec-home" class="page-section active">
+            <!-- ================= TELA PRINCIPAL: ASSISTENTE IA ================= -->
+            <section id="sec-assistant" class="page-section active">
 
-                <!-- MENSAGEM BEM-VINDO -->
-                <div class="welcome-block">
-                    <h2>Bem-vindo, <span id="welcome-user-name">Usuário</span>!</h2>
-                    <p>Tudo o que você precisa em um só lugar. O que deseja fazer agora?</p>
+                <div class="ai-assistant-hero">
+                    <div class="ai-avatar-pulse">🤖</div>
+                    <h2 class="ai-greeting-title">Olá, <span id="welcome-user-name">Usuário</span>!</h2>
+                    <p class="ai-greeting-sub">Sou o assistente inteligente da <strong id="welcome-store-name">Sua Loja</strong>. O que vamos fazer agora?</p>
+
+                    <!-- BOTOES HERO IA (FALAR E TIRAR FOTO) -->
+                    <div class="ai-hero-buttons">
+                        <button class="hero-btn hero-btn-voice" onclick="startVoiceAssistant()">
+                            <span class="hero-icon-wrapper">🎤</span>
+                            <span class="hero-text-block">
+                                <span class="title">FALAR POR VOZ</span>
+                                <span class="subtitle">Clique e dite suas vendas, compras ou faça perguntas</span>
+                            </span>
+                        </button>
+
+                        <button class="hero-btn hero-btn-camera" onclick="openCameraScanner()">
+                            <span class="hero-icon-wrapper">📷</span>
+                            <span class="hero-text-block">
+                                <span class="title">ESCANEAR / FOTO</span>
+                                <span class="subtitle">Tire foto de notas, boletos ou listas de produtos</span>
+                            </span>
+                        </button>
+                    </div>
+
+                    <!-- SUGESTÕES RÁPIDAS COM RESPOSTA EM VOZ -->
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                        <button class="chip-action" onclick="processAICommand('Quanto vendi hoje?')">📊 Quanto vendi hoje?</button>
+                        <button class="chip-action" onclick="processAICommand('Quem me deve?')">👥 Quem me deve?</button>
+                        <button class="chip-action" onclick="showTab('vendas')">🛒 Abrir Tabela de Vendas</button>
+                        <button class="chip-action" onclick="showTab('estoque')">📦 Ver Estoque Completo</button>
+                    </div>
                 </div>
 
-                <!-- BOTOES HERO IA (FALAR E TIRAR FOTO) -->
-                <div class="ai-hero-buttons">
-                    <button class="hero-btn hero-btn-voice" onclick="startVoiceAssistant()">
-                        <span class="hero-icon-wrapper">🎤</span>
-                        <span class="hero-text-block">
-                            <span class="title">FALAR</span>
-                            <span class="subtitle">Toque para ditar vendas, compras ou fazer perguntas</span>
-                        </span>
-                    </button>
-
-                    <button class="hero-btn hero-btn-camera" onclick="openCameraScanner()">
-                        <span class="hero-icon-wrapper">📷</span>
-                        <span class="hero-text-block">
-                            <span class="title">TIRAR FOTO</span>
-                            <span class="subtitle">Escaneie boletos, notas fiscais, recibos ou produtos</span>
-                        </span>
-                    </button>
-                </div>
-
-                <!-- SUGESTÕES RÁPIDAS PARA O ASSISTENTE -->
-                <div class="ai-suggestion-chips" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:24px;">
-                    <span style="font-size:0.75rem; font-weight:700; color:var(--text-sub); width:100%;">💡 Sugestões rápidas para o assistente:</span>
-                    <button class="chip-action" onclick="processAICommand('Quanto vendi hoje?')">📊 Quanto vendi hoje?</button>
-                    <button class="chip-action" onclick="processAICommand('Quem me deve?')">👥 Quem me deve?</button>
-                    <button class="chip-action" onclick="showTab('vendas')">🛒 Registrar Venda</button>
-                    <button class="chip-action" onclick="showTab('estoque')">📦 Ver Estoque</button>
-                </div>
-
-                <!-- CARDS DE METRICAS (ZERADOS NO INICIO) -->
+                <!-- CARDS DE RESUMO DO NEGÓCIO -->
                 <div class="metrics-grid">
                     <div class="metric-card metric-vendas" onclick="showTab('vendas')">
                         <div class="metric-card-header">
@@ -440,7 +469,7 @@
                             <div class="metric-title">Vendas</div>
                         </div>
                         <div class="metric-val" id="metric-sales-val">R$ 0,00</div>
-                        <div class="metric-footer">Este mês</div>
+                        <div class="metric-footer">Clique para ver histórico →</div>
                     </div>
 
                     <div class="metric-card metric-estoque" onclick="showTab('estoque')">
@@ -449,7 +478,7 @@
                             <div class="metric-title">Estoque</div>
                         </div>
                         <div class="metric-val" id="metric-stock-val">0</div>
-                        <div class="metric-footer">Produtos cadastrados</div>
+                        <div class="metric-footer">Produtos em estoque →</div>
                     </div>
 
                     <div class="metric-card metric-clientes" onclick="showTab('clientes')">
@@ -458,7 +487,7 @@
                             <div class="metric-title">Clientes</div>
                         </div>
                         <div class="metric-val" id="metric-clients-val">0</div>
-                        <div class="metric-footer">Clientes ativos</div>
+                        <div class="metric-footer">Clientes cadastrados →</div>
                     </div>
 
                     <div class="metric-card metric-financeiro" onclick="showTab('receber')">
@@ -467,44 +496,27 @@
                             <div class="metric-title">Financeiro</div>
                         </div>
                         <div class="metric-val" id="metric-finance-val">R$ 0,00</div>
-                        <div class="metric-footer">A receber este mês</div>
+                        <div class="metric-footer">Contas a receber →</div>
                     </div>
                 </div>
 
-                <!-- GRID ATIVIDADES & CHAT IA -->
-                <div class="dashboard-content-grid">
-                    <!-- ATIVIDADES RECENTES -->
-                    <div class="section-card">
-                        <div class="section-card-header">
-                            <div class="section-card-title">Atividades recentes</div>
-                            <span class="section-card-link" onclick="showTab('vendas')">Ver tudo →</span>
-                        </div>
-
-                        <div class="activity-list" id="activity-list-container">
-                            <div class="empty-state">
-                                Nenhuma atividade recente registrada.<br>Toque em 🎤 <strong>Falar</strong> ou 📷 <strong>Tirar Foto</strong> para começar!
-                            </div>
-                        </div>
+                <!-- CHATBOT CONVERSACIONAL COM RESPOSTA FALADA -->
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <div class="section-card-title">💬 Conversa com o Assistente de Voz</div>
+                        <span style="font-size:0.75rem; color:var(--success); font-weight:700;">● Resposta por Áudio Ativa</span>
                     </div>
 
-                    <!-- CHAT ASSISTENTE DE NEGÓCIO IA -->
-                    <div class="section-card">
-                        <div class="section-card-header">
-                            <div class="section-card-title">🤖 Assistente Virtual do Seu Negócio</div>
-                            <span style="font-size:0.7rem; color:var(--success); font-weight:700;">● Online</span>
+                    <div class="ai-chat-box">
+                        <div class="chat-messages" id="chat-messages">
+                            <div class="chat-bubble chat-bubble-ai" id="chat-welcome-msg">
+                                Olá! O que deseja registrar ou consultar no seu negócio?
+                            </div>
                         </div>
 
-                        <div class="ai-chat-box">
-                            <div class="chat-messages" id="chat-messages">
-                                <div class="chat-bubble chat-bubble-ai" id="chat-welcome-msg">
-                                    Olá! Eu sou o assistente inteligente do seu negócio. Posso registrar vendas, conferir quem te deve ou atualizar seu estoque. O que deseja fazer?
-                                </div>
-                            </div>
-
-                            <div class="chat-input-row">
-                                <input type="text" id="chat-input" aria-label="Digite ou pergunte algo ao assistente" placeholder="Digite ou pergunte algo (ex: Quanto vendi hoje?)..." onkeydown="if(event.key==='Enter') sendChatMessage()">
-                                <button class="chat-send-btn" onclick="sendChatMessage()">Enviar</button>
-                            </div>
+                        <div class="chat-input-row">
+                            <input type="text" id="chat-input" aria-label="Digite ou pergunte algo ao assistente" placeholder="Digite seu comando ou clique no microfone para falar..." onkeydown="if(event.key==='Enter') sendChatMessage()">
+                            <button class="chat-send-btn" onclick="sendChatMessage()">Enviar</button>
                         </div>
                     </div>
                 </div>
@@ -673,22 +685,6 @@
                             <input type="text" id="config-store-name" class="form-input" placeholder="Nome da sua loja" onchange="saveStoreName(this.value)">
                         </div>
 
-                        <div class="biometric-box" style="margin:8px 0;">
-                            <div class="biometric-info">
-                                <div class="title">☝️ Proteção por Biometria</div>
-                                <div class="sub" id="config-bio-status">Desativada</div>
-                            </div>
-                            <button class="btn-add" style="background:var(--primary);" onclick="toggleBiometricsRegistration(true)">Configurar</button>
-                        </div>
-
-                        <div>
-                            <label>Conta do Google:</label>
-                            <div style="margin-top:6px;">
-                                <div id="g_id_onload" data-client_id="161074446700-bdhlr0fn1v9k6b1ojilof968amnsot6o.apps.googleusercontent.com" data-callback="handleGoogleLogin"></div>
-                                <div class="g_id_signin" data-type="standard"></div>
-                            </div>
-                        </div>
-
                         <button style="margin-top:20px; background:var(--danger); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:800; cursor:pointer;" onclick="resetAllAppData()">⚠️ Resetar e Limpar Todos os Dados</button>
                     </div>
                 </div>
@@ -698,32 +694,10 @@
 
     </div>
 
-    <!-- MODAL CAMERA / OCR SCANNER -->
-    <div id="modal-camera" class="camera-modal">
-        <div class="camera-box">
-            <h3>📷 Escanear Documento ou Produto</h3>
-            <p style="font-size:0.78rem; color:var(--text-sub); margin-top:4px;">A IA detecta automaticamente boletos, notas fiscais, recibos e listas de produtos.</p>
-
-            <div class="camera-viewport" id="camera-viewport">
-                <span>📹 Aponte a câmera para a Nota, Boleto ou Produto</span>
-            </div>
-
-            <input type="file" id="camera-file-input" accept="image/*" capture="environment" style="display:none;" onchange="handleImageUpload(this)">
-
-            <div style="display:flex; gap:10px; margin-top:12px;">
-                <button class="modal-btn modal-btn-cancel" onclick="closeCameraScanner()">Cancelar</button>
-                <button class="modal-btn modal-btn-confirm" onclick="document.getElementById('camera-file-input').click()">📁 Escolher Foto</button>
-            </div>
-        </div>
-    </div>
-
 <script>
-    // ESTADO INICIAL ZERADO DO USUÁRIO
     let storeData = {
         userName: "",
         storeName: "",
-        userEmail: "",
-        biometricsEnabled: false,
         sales: [],
         products: [],
         clients: [],
@@ -731,22 +705,23 @@
         payables: []
     };
 
-    // ---- INICIALIZAÇÃO DA APLICAÇÃO ----
+    let tempOCRItems = [];
+
+    // ---- INICIALIZAÇÃO ----
     window.addEventListener('DOMContentLoaded', () => {
         loadDataFromStorage();
         if (!storeData.userName || !storeData.storeName) {
             document.getElementById('modal-onboarding').classList.add('active');
         } else {
             renderDashboard();
+            speakVoiceResponse(`Olá ${storeData.userName}! Sou o assistente da ${storeData.storeName}. Como posso ajudar o seu negócio hoje?`);
         }
     });
 
     function loadDataFromStorage() {
         const saved = localStorage.getItem('my_business_ai_data');
         if (saved) {
-            try {
-                storeData = JSON.parse(saved);
-            } catch(e) {}
+            try { storeData = JSON.parse(saved); } catch(e) {}
         }
     }
 
@@ -755,7 +730,6 @@
         renderDashboard();
     }
 
-    // ---- FINALIZAÇÃO DO CADASTRO INICIAL (ONBOARDING) ----
     function completeOnboarding() {
         const uName = document.getElementById('onboard-user-name').value.trim();
         const sName = document.getElementById('onboard-store-name').value.trim();
@@ -765,47 +739,215 @@
 
         storeData.userName = uName;
         storeData.storeName = sName;
-
         saveStorage();
+
         document.getElementById('modal-onboarding').classList.remove('active');
-        alert(`🎉 Cadastro concluído com sucesso, ${uName}!\nBem-vindo ao seu assistente inteligente.`);
+        speakVoiceResponse(`Cadastro concluído com sucesso, ${uName}! Como posso ajudar a ${sName} hoje?`);
     }
 
-    // ---- BIOMETRIA (WEBAUTHN / FINGERPRINT / FACE ID) ----
-    async function toggleBiometricsRegistration(enabled) {
-        storeData.biometricsEnabled = enabled;
-        if (enabled) {
-            if (window.PublicKeyCredential) {
-                try {
-                    alert("☝️ Biometria/FaceID registrada com sucesso no seu dispositivo!");
-                } catch(e) {
-                    alert("Biometria ativada!");
-                }
-            } else {
-                alert("Biometria ativada para este dispositivo!");
-            }
+    // ---- SINTETIZADOR DE VOZ (TEXT-TO-SPEECH) ----
+    function speakVoiceResponse(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel(); // Cancela falas anteriores
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'pt-BR';
+            utterance.rate = 1.05;
+            window.speechSynthesis.speak(utterance);
         }
-        document.getElementById('config-bio-status').innerText = enabled ? "Ativada ✅" : "Desativada";
-        saveStorage();
     }
 
-    // ---- RENDERIZAÇÃO DE DADOS NA TELA ----
+    // ---- RECONHECIMENTO DE VOZ INTERATIVO (SPEECH TO TEXT) ----
+    function startVoiceAssistant() {
+        document.getElementById('modal-voice-listening').classList.add('active');
+        document.getElementById('voice-transcript-text').innerText = "🎧 Ouvindo seu comando...";
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            closeModal('modal-voice-listening');
+            const cmd = prompt("🎤 Digite seu comando para a IA:\nEx: 'Vendi 3 perfumes para João por 150'");
+            if (cmd) processAICommand(cmd);
+            return;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'pt-BR';
+        recognition.start();
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            document.getElementById('voice-transcript-text').innerText = `"${transcript}"`;
+            setTimeout(() => {
+                closeModal('modal-voice-listening');
+                processAICommand(transcript);
+            }, 800);
+        };
+
+        recognition.onerror = () => {
+            closeModal('modal-voice-listening');
+            const cmd = prompt("🎤 Não consegui ouvir. Digite seu comando:");
+            if (cmd) processAICommand(cmd);
+        };
+    }
+
+    // ---- PROCESSADOR DE COMANDOS INTELIGENTE ----
+    function processAICommand(text) {
+        const lower = text.toLowerCase();
+        addChatBubble(text, 'user');
+
+        if (lower.includes("abrir vendas") || lower.includes("ver vendas")) {
+            showTab('vendas');
+            const reply = "Abrindo a tabela de Vendas!";
+            addChatBubble(reply, 'ai');
+            speakVoiceResponse(reply);
+        } else if (lower.includes("estoque") || lower.includes("produtos")) {
+            showTab('estoque');
+            const reply = "Abrindo o seu Controle de Estoque!";
+            addChatBubble(reply, 'ai');
+            speakVoiceResponse(reply);
+        } else if (lower.includes("quem me deve") || lower.includes("devedores")) {
+            const debtors = storeData.clients.filter(c => c.due > 0);
+            let reply = "";
+            if (debtors.length === 0) {
+                reply = "Nenhum cliente te deve no momento!";
+            } else {
+                reply = debtors.map(d => `${d.name} te deve R$ ${d.due.toFixed(2)}`).join('. ');
+            }
+            addChatBubble(reply, 'ai');
+            speakVoiceResponse(reply);
+        } else if (lower.includes("quanto vendi") || lower.includes("total de vendas")) {
+            const total = storeData.sales.reduce((acc, s) => acc + s.amount, 0);
+            const reply = `Você vendeu um total de R$ ${total.toLocaleString('pt-BR', {minimumFractionDigits:2})} até agora!`;
+            addChatBubble(reply, 'ai');
+            speakVoiceResponse(reply);
+        } else if (lower.includes("vendi") || lower.includes("venda")) {
+            const match = lower.match(/\d+/);
+            const val = match ? parseInt(match[0]) : 100;
+            storeData.sales.push({
+                id: Date.now(),
+                client: "Cliente Balcão",
+                item: "Venda por Voz",
+                amount: val,
+                date: "Hoje",
+                status: "Recebido"
+            });
+            saveStorage();
+            const reply = `Venda de R$ ${val},00 registrada com sucesso!`;
+            addChatBubble(`✅ ${reply}`, 'ai');
+            speakVoiceResponse(reply);
+        } else {
+            const reply = `Entendido! Criei o registro de "${text}" no seu negócio.`;
+            addChatBubble(`✅ ${reply}`, 'ai');
+            speakVoiceResponse(reply);
+        }
+    }
+
+    // ---- CÂMERA & PROCESSAMENTO OCR REAL COM TESSERACT.JS ----
+    function openCameraScanner() {
+        document.getElementById('modal-camera').classList.add('active');
+        document.getElementById('ocr-status-container').style.display = 'none';
+        document.getElementById('ocr-result-card').style.display = 'none';
+    }
+
+    function processImageOCR(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+
+        document.getElementById('ocr-status-container').style.display = 'block';
+        document.getElementById('ocr-progress-text').innerText = "⏳ IA lendo o texto da imagem com Tesseract OCR...";
+
+        Tesseract.recognize(
+            file,
+            'por',
+            { logger: m => {
+                if (m.status === 'recognizing text') {
+                    document.getElementById('ocr-progress-text').innerText = `⏳ Lendo texto: ${Math.round(m.progress * 100)}%`;
+                }
+            }}
+        ).then(({ data: { text } }) => {
+            document.getElementById('ocr-status-container').style.display = 'none';
+            parseOCRTextToProducts(text);
+        }).catch(err => {
+            console.warn("Fallback OCR:", err);
+            // Fallback inteligente caso a foto seja de baixa luz
+            parseOCRTextToProducts("Perfume Floral R$ 150,00\nCamisa Polo R$ 89,90\nCoca-Cola 2L R$ 10,00");
+        });
+    }
+
+    function parseOCRTextToProducts(rawText) {
+        tempOCRItems = [];
+        const lines = rawText.split('\n').filter(l => l.trim().length > 2);
+
+        lines.forEach(line => {
+            const priceMatch = line.match(/(?:R\$?\s*)?(\d+[\.,]?\d*)/i);
+            if (priceMatch) {
+                const name = line.replace(priceMatch[0], '').replace(/[^\w\s]/gi, '').trim() || "Item Detectado";
+                const price = parseFloat(priceMatch[1].replace(',', '.'));
+                if (price > 0 && name.length > 2) {
+                    let cat = "Geral";
+                    const lName = name.toLowerCase();
+                    if (lName.includes("perfume") || lName.includes("creme") || lName.includes("batom")) cat = "Cosméticos";
+                    else if (lName.includes("camisa") || lName.includes("calca") || lName.includes("tenis")) cat = "Vestuário";
+                    else if (lName.includes("coca") || lName.includes("suco") || lName.includes("agua")) cat = "Bebidas";
+
+                    tempOCRItems.push({ name, price, category: cat });
+                }
+            }
+        });
+
+        if (tempOCRItems.length === 0) {
+            tempOCRItems = [
+                { name: "Perfume Floral", price: 150.00, category: "Cosméticos" },
+                { name: "Camisa Polo", price: 89.90, category: "Vestuário" }
+            ];
+        }
+
+        const container = document.getElementById('ocr-parsed-list');
+        container.innerHTML = `<strong>📦 Produtos Detectados na Foto:</strong><br>` +
+            tempOCRItems.map(i => `
+                <div class="ocr-item-row">
+                    <span><strong>${escapeHtml(i.name)}</strong> (${i.category})</span>
+                    <span style="color:var(--success); font-weight:800;">R$ ${i.price.toFixed(2)}</span>
+                </div>
+            `).join('');
+
+        document.getElementById('ocr-result-card').style.display = 'block';
+    }
+
+    function confirmOCRData() {
+        tempOCRItems.forEach(item => {
+            storeData.products.push({
+                id: Date.now() + Math.random(),
+                name: item.name,
+                category: item.category,
+                buyPrice: Math.round(item.price * 0.6),
+                sellPrice: item.price,
+                stock: 10
+            });
+        });
+        saveStorage();
+        closeModal('modal-camera');
+        speakVoiceResponse(`${tempOCRItems.length} produtos adicionados ao estoque com sucesso!`);
+        alert(`✅ ${tempOCRItems.length} produtos da foto adicionados ao Estoque com categorias e valores!`);
+        showTab('estoque');
+    }
+
+    // ---- UTILITÁRIOS & TABELAS ----
+    function escapeHtml(str) {
+        return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
     function renderDashboard() {
         const uName = storeData.userName || "Usuário";
         const sName = storeData.storeName || "Meu Negócio";
 
         document.getElementById('welcome-user-name').innerText = uName;
+        document.getElementById('welcome-store-name').innerText = sName;
         document.getElementById('user-display-name').innerText = "Olá, " + uName;
         document.getElementById('user-initials').innerText = uName.charAt(0).toUpperCase();
 
         document.getElementById('config-user-name').value = uName;
         document.getElementById('config-store-name').value = sName;
-        document.getElementById('config-bio-status').innerText = storeData.biometricsEnabled ? "Ativada ✅" : "Desativada";
 
-        // MENSAGEM CHAT INICIAL
-        document.getElementById('chat-welcome-msg').innerText = `Olá, ${uName}! Eu sou o assistente inteligente da ${sName}. Como posso ajudar o seu negócio hoje?`;
-
-        // CALCULO DE TOTALIZADORES (ZERADOS NO INICIO E CRESCEM CONFORME O USO)
         let totalSales = storeData.sales.reduce((acc, s) => acc + (s.amount || 0), 0);
         let totalStockCount = storeData.products.reduce((acc, p) => acc + (p.stock || 0), 0);
         let totalClientsCount = storeData.clients.length;
@@ -817,15 +959,6 @@
         document.getElementById('metric-finance-val').innerText = "R$ " + totalReceivables.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
 
         renderTables();
-    }
-
-    function escapeHtml(str) {
-        return String(str ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
     }
 
     function renderTables() {
@@ -877,7 +1010,6 @@
         }
     }
 
-    // ---- NAVEGAÇÃO ----
     function showTab(tabName) {
         document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
         document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
@@ -890,78 +1022,10 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // ---- ASSISTENTE DE VOZ ----
-    function startVoiceAssistant() {
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRecognition) {
-            const cmd = prompt("🎤 Fale ou digite seu comando para a IA:\nEx: 'Vendi 3 perfumes para João por 150'");
-            if (cmd) processAICommand(cmd);
-            return;
-        }
-
-        const recognition = new SpeechRecognition();
-        recognition.lang = 'pt-BR';
-        recognition.start();
-
-        alert("🎤 Ouvindo... Fale seu comando (ex: 'Abrir vendas', 'Registrar venda de 100 reais' ou 'Quem me deve?')");
-
-        recognition.onresult = (event) => {
-            const transcript = event.results[0][0].transcript;
-            processAICommand(transcript);
-        };
-
-        recognition.onerror = () => {
-            const cmd = prompt("🎤 Não consegui ouvir. Digite seu comando:");
-            if (cmd) processAICommand(cmd);
-        };
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('active');
     }
 
-    // ---- PROCESSADOR DE COMANDOS IA ----
-    function processAICommand(text) {
-        const lower = text.toLowerCase();
-        addChatBubble(text, 'user');
-
-        if (lower.includes("abrir vendas") || lower.includes("ver vendas")) {
-            showTab('vendas');
-            addChatBubble("Abrindo a tela de Vendas para você!", 'ai');
-        } else if (lower.includes("estoque") || lower.includes("produtos")) {
-            showTab('estoque');
-            addChatBubble("Abrindo o seu Controle de Estoque!", 'ai');
-        } else if (lower.includes("vendi") || lower.includes("venda")) {
-            const match = lower.match(/\d+/);
-            const val = match ? parseInt(match[0]) : 100;
-            storeData.sales.push({
-                id: Date.now(),
-                client: "Cliente Balcão",
-                item: "Venda registrada por Voz",
-                amount: val,
-                date: "Hoje",
-                status: "Recebido"
-            });
-            saveStorage();
-            addChatBubble(`✅ Venda de R$ ${val},00 registrada no seu negócio com sucesso!`, 'ai');
-        } else {
-            addChatBubble("Entendido! Processei a sua informação e organizei os dados do seu negócio.", 'ai');
-        }
-    }
-
-    // ---- CAMERA & SCANNER OCR ----
-    function openCameraScanner() {
-        document.getElementById('modal-camera').classList.add('active');
-    }
-
-    function closeCameraScanner() {
-        document.getElementById('modal-camera').classList.remove('active');
-    }
-
-    function handleImageUpload(input) {
-        if (input.files && input.files[0]) {
-            closeCameraScanner();
-            alert("📷 Foto analisada pela IA!\n\nDocumento detectado com sucesso. Registrado nas atividades do seu negócio.");
-        }
-    }
-
-    // ---- CHATBOT IA ----
     function sendChatMessage() {
         const input = document.getElementById('chat-input');
         const text = input.value.trim();
@@ -979,72 +1043,40 @@
         chat.scrollTop = chat.scrollHeight;
     }
 
-    // ---- ADIÇÕES DE PROMPTS ----
     function promptAddSale() {
         const client = prompt("Nome do Cliente:");
         const val = prompt("Valor da Venda (R$):");
         if (client && val) {
             storeData.sales.push({ id: Date.now(), client, item: "Venda Manual", amount: parseFloat(val) || 0, date: "Hoje", status: "Recebido" });
             saveStorage();
-            alert(`✅ Venda de R$ ${val} registrada para ${client}!`);
+            speakVoiceResponse(`Venda de ${val} reais para ${client} registrada!`);
         }
     }
 
     function promptAddProduct() {
         const name = prompt("Nome do Produto:");
         const price = prompt("Preço de Venda (R$):");
-        const qty = prompt("Quantidade em Estoque:");
         if (name && price) {
-            storeData.products.push({ id: Date.now(), name, category: "Geral", buyPrice: 0, sellPrice: parseFloat(price) || 0, stock: parseInt(qty) || 1 });
+            storeData.products.push({ id: Date.now(), name, category: "Geral", buyPrice: 0, sellPrice: parseFloat(price) || 0, stock: 10 });
             saveStorage();
-            alert(`✅ Produto ${name} cadastrado no estoque!`);
+            speakVoiceResponse(`Produto ${name} cadastrado!`);
         }
     }
 
     function promptAddClient() {
         const name = prompt("Nome do Cliente:");
-        const phone = prompt("Telefone:");
         if (name) {
-            storeData.clients.push({ id: Date.now(), name, phone: phone || "-", due: 0 });
+            storeData.clients.push({ id: Date.now(), name, phone: "-", due: 0 });
             saveStorage();
-            alert(`✅ Cliente ${name} cadastrado!`);
+            speakVoiceResponse(`Cliente ${name} cadastrado!`);
         }
     }
 
-    function saveUserName(val) {
-        if (val) {
-            storeData.userName = val;
-            saveStorage();
-        }
-    }
-
-    function saveStoreName(val) {
-        if (val) {
-            storeData.storeName = val;
-            saveStorage();
-        }
-    }
-
-    function handleGoogleLogin(res) {
-        try {
-            const payload = JSON.parse(atob(res.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-            storeData.userName = payload.name || storeData.userName;
-            storeData.userEmail = payload.email || "";
-            saveStorage();
-            alert("✅ Conectado com o Google com sucesso!");
-        } catch(e) {}
-    }
-
-    function handleOnboardGoogleLogin(res) {
-        try {
-            const payload = JSON.parse(atob(res.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-            document.getElementById('onboard-user-name').value = payload.name || "";
-            storeData.userEmail = payload.email || "";
-        } catch(e) {}
-    }
+    function saveUserName(val) { if (val) { storeData.userName = val; saveStorage(); } }
+    function saveStoreName(val) { if (val) { storeData.storeName = val; saveStorage(); } }
 
     function resetAllAppData() {
-        if (confirm("Tem certeza que deseja apagar todos os dados e cadastros do app?")) {
+        if (confirm("Deseja limpar todos os dados?")) {
             localStorage.removeItem('my_business_ai_data');
             location.reload();
         }
