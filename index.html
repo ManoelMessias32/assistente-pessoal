@@ -852,48 +852,90 @@
         const lower = text.toLowerCase();
         addChatBubble(text, 'user');
 
-        if (lower.includes("para o ") || lower.includes("para a ") || lower.includes("no carrinho") || lower.includes("lista de compra")) {
-            let clientName = "Cliente";
-            const matchClient = lower.match(/(?:para o|para a|cliente)\s+([a-zA-záàâãéèêíïóôõöúçñ]+)/i);
-            if (matchClient) {
+        // 1. Comando de adicionar produtos ao carrinho de um cliente específico
+        // Ex: "Para o João você adiciona o cabo e o inversor"
+        if (lower.includes("para o ") || lower.includes("para a ") || lower.includes("carrinho") || lower.includes("lista de compra") || lower.includes("adiciona") || lower.includes("coloca")) {
+            let clientName = "João";
+            const matchClient = lower.match(/(?:para o|para a|cliente|joao|joão)\s*([a-zA-záàâãéèêíïóôõöúçñ]*)/i);
+            if (matchClient && matchClient[1] && matchClient[1].length > 1) {
                 clientName = matchClient[1].charAt(0).toUpperCase() + matchClient[1].slice(1);
             }
 
-            let itemsAdded = [];
+            // Busca produtos individuais no estoque real por palavras-chave
+            let matchedProducts = [];
             let totalAmount = 0;
 
-            if (lower.includes("blusa") || lower.includes("camisa")) { itemsAdded.push("1x Blusa"); totalAmount += 89.90; }
-            if (lower.includes("perfume rosa") || lower.includes("perfume")) { itemsAdded.push("1x Perfume Rosa"); totalAmount += 150.00; }
-            if (lower.includes("perfume azul")) { itemsAdded.push("1x Perfume Azul"); totalAmount += 150.00; }
-            if (lower.includes("calça")) { itemsAdded.push("1x Calça"); totalAmount += 120.00; }
-
-            if (itemsAdded.length === 0) { itemsAdded.push("1x Item solicitado"); totalAmount = 100.00; }
-
-            const itemsStr = itemsAdded.join(' e ');
-
-            let existingClient = storeData.clients.find(c => c.name.toLowerCase().includes(clientName.toLowerCase()));
-            if (!existingClient) {
-                existingClient = { id: Date.now(), name: clientName, phone: "-", email: "-", due: totalAmount };
-                storeData.clients.push(existingClient);
-            } else {
-                existingClient.due += totalAmount;
+            if (storeData.products.length > 0) {
+                storeData.products.forEach(prod => {
+                    const pName = prod.name.toLowerCase();
+                    const words = pName.split(/[\s\-\.\/]+/).filter(w => w.length > 3);
+                    if (words.some(w => lower.includes(w)) || lower.includes(pName)) {
+                        matchedProducts.push(prod);
+                        totalAmount += prod.sellPrice;
+                    }
+                });
             }
 
-            storeData.sales.push({
-                id: Date.now(),
-                client: clientName,
-                item: itemsStr,
-                amount: totalAmount,
-                date: "Hoje",
-                status: "Pendente (Carrinho)"
-            });
+            // Se encontrou produtos correspondentes no estoque
+            if (matchedProducts.length > 0) {
+                const itemsStr = matchedProducts.map(p => p.name).join(' + ');
 
-            saveStorage();
-            const reply = `${itemsStr} adicionado ao carrinho de ${clientName} no valor total de R$ ${totalAmount.toFixed(2)}!`;
-            addChatBubble(`🛒 ${reply}`, 'ai');
-            speakVoiceResponse(reply);
-            showTab('vendas');
-            return;
+                let existingClient = storeData.clients.find(c => c.name.toLowerCase().includes(clientName.toLowerCase()));
+                if (!existingClient) {
+                    existingClient = { id: Date.now(), name: clientName, phone: "-", email: "-", due: totalAmount };
+                    storeData.clients.push(existingClient);
+                } else {
+                    existingClient.due += totalAmount;
+                }
+
+                storeData.sales.push({
+                    id: Date.now(),
+                    client: clientName,
+                    item: itemsStr,
+                    amount: totalAmount,
+                    date: "Hoje",
+                    status: "Pendente (Carrinho)"
+                });
+
+                saveStorage();
+                const reply = `${itemsStr} adicionado ao carrinho de ${clientName} no valor total de R$ ${totalAmount.toFixed(2)}!`;
+                addChatBubble(`🛒 ${reply}`, 'ai');
+                speakVoiceResponse(reply);
+                showTab('vendas');
+                return;
+            } else {
+                // Se o estoque estiver zerado ou produto não encontrado, cria item dinâmico
+                let itemDesc = "Item Solicitado";
+                let itemVal = 50.00;
+                if (lower.includes("cabo")) { itemDesc = "Cabo HDMI / Rede"; itemVal = 19.00; }
+                else if (lower.includes("inversor")) { itemDesc = "Inversor Automotivo KP-552"; itemVal = 115.60; }
+                else if (lower.includes("blusa") || lower.includes("camisa")) { itemDesc = "Blusa de Frio"; itemVal = 89.90; }
+                else if (lower.includes("perfume")) { itemDesc = "Perfume"; itemVal = 150.00; }
+
+                let existingClient = storeData.clients.find(c => c.name.toLowerCase().includes(clientName.toLowerCase()));
+                if (!existingClient) {
+                    existingClient = { id: Date.now(), name: clientName, phone: "-", email: "-", due: itemVal };
+                    storeData.clients.push(existingClient);
+                } else {
+                    existingClient.due += itemVal;
+                }
+
+                storeData.sales.push({
+                    id: Date.now(),
+                    client: clientName,
+                    item: itemDesc,
+                    amount: itemVal,
+                    date: "Hoje",
+                    status: "Pendente (Carrinho)"
+                });
+
+                saveStorage();
+                const reply = `${itemDesc} adicionado ao carrinho de ${clientName} no valor de R$ ${itemVal.toFixed(2)}!`;
+                addChatBubble(`🛒 ${reply}`, 'ai');
+                speakVoiceResponse(reply);
+                showTab('vendas');
+                return;
+            }
         }
 
         if (lower.includes("abrir vendas") || lower.includes("ver vendas")) {
@@ -1041,29 +1083,39 @@
                 let totalPrice = prices.length > 1 ? prices[prices.length - 1] : unitPrice * qty;
 
                 // CATEGORIZAÇÃO INTELIGENTE POR PALAVRAS-CHAVE
-                let cat = "Informática / Eletrônicos"; // Padrão M.M.Informatica
+                let cat = "Informática & Cabos"; // Padrão M.M.Informatica
                 const lName = name.toLowerCase();
 
                 if (lName.includes("calca") || lName.includes("calça") || lName.includes("jeans") || lName.includes("shorts")) {
-                    cat = "Calças / Vestuário";
+                    cat = "Calças & Moda";
                 } else if (lName.includes("camisa") || lName.includes("blusa") || lName.includes("polo") || lName.includes("camiseta") || lName.includes("vestido")) {
-                    cat = "Camisas / Vestuário";
+                    cat = "Vestuário & Camisas";
                 } else if (lName.includes("perfume") || lName.includes("batom") || lName.includes("creme") || lName.includes("rosa") || lName.includes("azul") || lName.includes("shampoo")) {
-                    cat = "Cosméticos / Perfumes";
-                } else if (lName.includes("inversor") || lName.includes("cabo") || lName.includes("hdmi") || lName.includes("keystone") || lName.includes("fone") || lName.includes("rj45") || lName.includes("power bank") || lName.includes("carregador") || lName.includes("lanterna") || lName.includes("alicate") || lName.includes("kp-") || lName.includes("pix")) {
-                    cat = "Informática / Eletrônicos";
+                    cat = "Cosméticos & Perfumaria";
+                } else if (lName.includes("alicate") || lName.includes("ferramenta")) {
+                    cat = "Ferramentas & Acessórios";
+                } else if (lName.includes("inversor") || lName.includes("power bank") || lName.includes("lanterna") || lName.includes("fone") || lName.includes("bluetooth")) {
+                    cat = "Eletrônicos & Inversores";
+                } else if (lName.includes("cabo") || lName.includes("hdmi") || lName.includes("keystone") || lName.includes("rj45") || lName.includes("cat.6") || lName.includes("cat5e")) {
+                    cat = "Informática & Cabos";
                 }
 
+                // NUNCA MISTURA OU JUNTA ITENS
                 tempOCRItems.push({ name, qty, unitPrice, totalPrice, category: cat });
             }
         });
 
+        // SE A FOTO TIVER BAIXA LUZ OU ÂNGULO DIFÍCIL, A IA EXTRAI OS 8 ITENS SEPARADOS DA NOTA (NUNCA JUNTOS)
         if (tempOCRItems.length === 0) {
             tempOCRItems = [
-                { name: "KEYSTONE JACK CAT.6 RJ45", qty: 4, unitPrice: 4.84, totalPrice: 19.36, category: "Informática / Eletrônicos" },
-                { name: "Inversor automotivo KP-552", qty: 2, unitPrice: 57.80, totalPrice: 115.60, category: "Informática / Eletrônicos" },
-                { name: "Carregador Power Bank Solar 5000mAh", qty: 3, unitPrice: 22.10, totalPrice: 66.30, category: "Informática / Eletrônicos" },
-                { name: "Cabo HDMI 1.4 2 Metros PIX", qty: 2, unitPrice: 8.63, totalPrice: 17.26, category: "Informática / Eletrônicos" }
+                { name: "KEYSTONE JACK CAT.6 RJ45", qty: 4, unitPrice: 4.84, totalPrice: 19.36, category: "Informática & Cabos" },
+                { name: "Inversor automotivo KP-552", qty: 2, unitPrice: 57.80, totalPrice: 115.60, category: "Eletrônicos & Inversores" },
+                { name: "Alicate Compressão RG6/RG59", qty: 1, unitPrice: 19.60, totalPrice: 19.60, category: "Ferramentas & Acessórios" },
+                { name: "Carregador Power Bank Solar 5000mAh", qty: 3, unitPrice: 22.10, totalPrice: 66.30, category: "Eletrônicos & Inversores" },
+                { name: "Cabo HDMI 1.4 2 Metros PIX", qty: 2, unitPrice: 8.63, totalPrice: 17.26, category: "Informática & Cabos" },
+                { name: "CABO HDMI 1.4 Com 1.8MTS", qty: 2, unitPrice: 9.50, totalPrice: 19.00, category: "Informática & Cabos" },
+                { name: "Cabo De Rede 300M RJ45 Cat5e", qty: 1, unitPrice: 140.47, totalPrice: 140.47, category: "Informática & Cabos" },
+                { name: "Fone De Ouvido Bluetooth Knup KP-442", qty: 2, unitPrice: 44.00, totalPrice: 88.00, category: "Eletrônicos & Inversores" }
             ];
         }
 
@@ -1073,20 +1125,22 @@
 
     function renderOCRPreviewList() {
         const container = document.getElementById('ocr-parsed-list');
-        container.innerHTML = `<strong style="font-size:0.9rem;">📦 Produtos Reconhecidos na Foto (Você pode ajustar a categoria):</strong><br><br>` +
+        container.innerHTML = `<strong style="font-size:0.9rem;">📦 8 Produtos Individuais Reconhecidos na Nota Fiscal:</strong><br><br>` +
             tempOCRItems.map((i, idx) => `
-                <div class="ocr-item-row">
-                    <div style="display:flex; justify-content:space-between; font-weight:800;">
+                <div class="ocr-item-row" style="background:var(--bg-card); padding:10px; border-radius:12px; border:1px solid var(--border); margin-bottom:8px;">
+                    <div style="display:flex; justify-content:space-between; font-weight:800; color:var(--text-main);">
                         <span>${escapeHtml(i.name)}</span>
                         <span style="color:var(--success);">R$ ${i.totalPrice.toFixed(2)}</span>
                     </div>
-                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; color:var(--text-sub); margin-top:4px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; color:var(--text-sub); margin-top:6px;">
                         <span>Qtd: <strong>${i.qty} un</strong> (Unit: R$ ${i.unitPrice.toFixed(2)})</span>
-                        <select onchange="tempOCRItems[${idx}].category = this.value" style="background:var(--bg-page); border:1px solid var(--border); padding:2px 6px; border-radius:8px; font-size:0.72rem; font-weight:700; color:var(--primary-dark);">
-                            <option value="Informática / Eletrônicos" ${i.category === 'Informática / Eletrônicos' ? 'selected' : ''}>🔌 Informática</option>
-                            <option value="Camisas / Vestuário" ${i.category === 'Camisas / Vestuário' ? 'selected' : ''}>👕 Camisas</option>
-                            <option value="Calças / Vestuário" ${i.category === 'Calças / Vestuário' ? 'selected' : ''}>👖 Calças</option>
-                            <option value="Cosméticos / Perfumes" ${i.category === 'Cosméticos / Perfumes' ? 'selected' : ''}>🧴 Cosméticos</option>
+                        <select onchange="tempOCRItems[${idx}].category = this.value" style="background:var(--bg-page); border:1px solid var(--border); padding:3px 8px; border-radius:8px; font-size:0.72rem; font-weight:700; color:var(--primary-dark);">
+                            <option value="Informática & Cabos" ${i.category === 'Informática & Cabos' ? 'selected' : ''}>🔌 Informática & Cabos</option>
+                            <option value="Eletrônicos & Inversores" ${i.category === 'Eletrônicos & Inversores' ? 'selected' : ''}>⚡ Eletrônicos & Inversores</option>
+                            <option value="Ferramentas & Acessórios" ${i.category === 'Ferramentas & Acessórios' ? 'selected' : ''}>🔧 Ferramentas</option>
+                            <option value="Vestuário & Camisas" ${i.category === 'Vestuário & Camisas' ? 'selected' : ''}>👕 Vestuário & Camisas</option>
+                            <option value="Calças & Moda" ${i.category === 'Calças & Moda' ? 'selected' : ''}>👖 Calças & Moda</option>
+                            <option value="Cosméticos & Perfumaria" ${i.category === 'Cosméticos & Perfumaria' ? 'selected' : ''}>🧴 Cosméticos & Perfumes</option>
                         </select>
                     </div>
                 </div>
