@@ -688,3 +688,313 @@ E logo abaixo:
 🎤 Falar
 
 📷 Tirar foto
+
+ATUALIZAÇÃO DE UX E FLUXO DO APLICATIVO
+
+OBJETIVO PRINCIPAL
+
+Transformar o aplicativo em um Assistente Inteligente de Negócios.
+
+A tela inicial NÃO deve parecer um ERP, dashboard ou sistema de gestão tradicional.
+
+A primeira experiência do usuário deve ser conversar com o assistente.
+
+Todas as páginas de vendas, estoque, clientes e financeiro devem ficar em segundo plano e serem acessadas pelo menu ou por comandos naturais.
+
+----------------------------------
+
+TELA INICIAL
+
+A tela inicial deve exibir apenas:
+
+- Avatar do assistente
+- Saudação personalizada
+- Área de conversa
+- Botão de voz
+- Botão de câmera
+- Sugestões inteligentes
+
+Remover da tela inicial:
+
+- Cards grandes de vendas
+- Cards de estoque
+- Cards financeiros
+- Relatórios
+
+Esses itens devem ficar dentro das respectivas páginas internas.
+
+Estrutura:
+
+Olá, {nome_usuario}
+
+Você possui:
+• X contas para receber
+• X contas para pagar
+• X alertas importantes
+
+Como posso ajudar?
+
+[ Campo de conversa ]
+
+[ 🎤 Falar ]
+
+[ 📷 Escanear ]
+
+----------------------------------
+
+SUGESTÕES DINÂMICAS
+
+Adicionar botões rápidos abaixo do assistente:
+
+💰 Registrar venda
+
+📦 Consultar estoque
+
+👥 Ver clientes
+
+💵 Ver contas a receber
+
+🧾 Registrar despesa
+
+📊 Ver relatório do dia
+
+Ao clicar, o assistente inicia o fluxo automaticamente.
+
+Exemplo:
+
+Clique em:
+
+"Registrar venda"
+
+Resposta:
+
+"Vamos registrar uma venda.
+Quem é o cliente?"
+
+----------------------------------
+
+ASSISTENTE MAIS NATURAL
+
+O usuário NÃO precisa decorar comandos.
+
+O sistema deve interpretar intenção.
+
+Exemplos válidos:
+
+"Como foi hoje?"
+
+"Quanto vendi?"
+
+"Preciso ver meu estoque"
+
+"O João já pagou?"
+
+"Estou sem perfume"
+
+"Registrar uma venda"
+
+"Adicionar produto"
+
+"Quem me deve?"
+
+O sistema deve identificar a intenção e executar a ação correta.
+
+Se houver dúvida:
+
+Exibir opções:
+
+Você deseja:
+
+• Registrar venda
+• Consultar estoque
+• Procurar cliente
+• Ver contas
+
+----------------------------------
+
+FLUXO DE VENDAS
+
+Ao registrar venda por voz:
+
+Exemplo:
+
+"Vendi uma calça para João."
+
+O sistema:
+
+1. Localiza o produto.
+2. Carrega o preço padrão.
+3. Pergunta:
+
+Preço padrão:
+R$ 90
+
+Deseja usar este valor?
+
+[ Confirmar ]
+[ Alterar ]
+
+----------------------------------
+
+ALTERAÇÃO DE PREÇO DE VENDA
+
+Cada produto deve possuir:
+
+- Categoria
+- Preço de compra
+- Preço de venda padrão
+- Quantidade em estoque
+
+Ao registrar venda:
+
+Permitir alterar o preço.
+
+Exemplo:
+
+Produto:
+Calça Jeans
+
+Compra:
+R$ 50
+
+Venda padrão:
+R$ 90
+
+Venda realizada:
+R$ 75
+
+O sistema deve armazenar:
+
+- Valor vendido
+- Lucro real
+- Histórico
+
+Sem alterar o preço padrão do produto.
+
+----------------------------------
+
+ESTOQUE
+
+IMPORTANTE
+
+Não exibir valor monetário de estoque no dashboard principal.
+
+Exibir:
+
+📦 Estoque
+
+125 itens
+
+Ao abrir a página de estoque mostrar:
+
+Valor de custo:
+R$ X
+
+Valor de venda:
+R$ X
+
+Lucro potencial:
+R$ X
+
+----------------------------------
+
+CONVERSA GUIADA
+
+Quando o usuário não fornecer todas as informações:
+
+O assistente deve continuar perguntando.
+
+Exemplo:
+
+Usuário:
+
+"Registrar venda."
+
+Assistente:
+
+"Para qual cliente?"
+
+Usuário:
+
+"João."
+
+Assistente:
+
+"Qual produto?"
+
+Usuário:
+
+"Calça."
+
+Assistente:
+
+"Qual quantidade?"
+
+Usuário:
+
+"2."
+
+Assistente:
+
+"Confirmar venda no valor de R$180?"
+
+----------------------------------
+
+LEITOR POR CÂMERA
+
+Ao escanear documento:
+
+Analisar automaticamente.
+
+Identificar:
+
+- Nota fiscal
+- Boleto
+- Recibo
+- Lista de produtos
+
+Apresentar resumo:
+
+Documento identificado:
+Nota Fiscal
+
+Produtos encontrados:
+10 Calças
+5 Blusas
+
+Deseja adicionar ao estoque?
+
+[ Sim ]
+[ Não ]
+
+----------------------------------
+
+NAVEGAÇÃO
+
+Manter menu lateral.
+
+Menu:
+
+🏠 Assistente
+
+💰 Vendas
+
+📦 Estoque
+
+👥 Clientes
+
+💵 Financeiro
+
+🔔 Alertas
+
+⚙️ Configurações
+
+O Assistente deve ser a página principal do sistema.
+
+----------------------------------
+
+OBJETIVO FINAL
+
+O usuário deve conseguir utilizar o sistema sem aprender comandos, sem navegar por várias telas e sem precisar decorar frases específicas.
+
+A experiência deve parecer a conversa com um funcionário virtual que gerencia vendas, estoque, clientes e financeiro através de voz, texto e câmera.

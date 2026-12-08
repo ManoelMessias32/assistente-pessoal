@@ -708,15 +708,17 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Cliente</th>
-                                    <th>Valor</th>
+                                    <th>Pessoa / Cliente</th>
+                                    <th>Telefone / WhatsApp</th>
+                                    <th>E-mail</th>
+                                    <th>Valor A Receber</th>
+                                    <th>Parcelas</th>
                                     <th>Vencimento</th>
                                     <th>Status</th>
-                                    <th>Ação</th>
                                 </tr>
                             </thead>
                             <tbody id="receber-table-body">
-                                <tr><td colspan="5" class="empty-state">Nenhum valor a receber no momento.</td></tr>
+                                <tr><td colspan="7" class="empty-state">Nenhum valor a receber no momento.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -727,21 +729,24 @@
             <section id="sec-pagar" class="page-section">
                 <div class="section-card">
                     <div class="section-card-header">
-                        <div class="section-card-title">💵 Contas a Pagar</div>
+                        <div class="section-card-title">💵 Contas a Pagar (Fornecedores & Credores)</div>
                     </div>
 
                     <div class="table-responsive">
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Fornecedor/Conta</th>
-                                    <th>Valor</th>
+                                    <th>Fornecedor / Credor</th>
+                                    <th>Telefone</th>
+                                    <th>E-mail</th>
+                                    <th>Valor A Pagar</th>
+                                    <th>Parcelas</th>
                                     <th>Vencimento</th>
                                     <th>Status</th>
                                 </tr>
                             </thead>
                             <tbody id="pagar-table-body">
-                                <tr><td colspan="4" class="empty-state">Nenhuma conta a pagar.</td></tr>
+                                <tr><td colspan="7" class="empty-state">Nenhuma conta a pagar no momento.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -1264,7 +1269,44 @@
                     <td>${escapeHtml(c.phone || '-')}</td>
                     <td>${escapeHtml(c.email || '-')}</td>
                     <td style="color:${c.due > 0 ? 'var(--danger)' : 'var(--text-muted)'}; font-weight:700;">R$ ${c.due.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td>
-                    <td><button style="border:1px solid var(--border); background:none; padding:4px 8px; border-radius:6px; cursor:pointer;" onclick="alert('Histórico de ${c.name} carregado.')">Ver Histórico</button></td>
+                    <td><button style="border:1px solid var(--border); background:none; padding:4px 8px; border-radius:6px; cursor:pointer;" onclick="alert('Histórico de ${escapeHtml(c.name)} carregado.')">Ver Histórico</button></td>
+                </tr>
+            `).join('');
+        }
+
+        // CONTAS A RECEBER
+        const rBody = document.getElementById('receber-table-body');
+        const receivables = storeData.clients.filter(c => c.due > 0);
+        if (receivables.length === 0 && storeData.receivables.length === 0) {
+            rBody.innerHTML = `<tr><td colspan="7" class="empty-state">Nenhum valor a receber no momento.</td></tr>`;
+        } else {
+            rBody.innerHTML = receivables.map(r => `
+                <tr>
+                    <td style="font-weight:700;">${escapeHtml(r.name)}</td>
+                    <td>${escapeHtml(r.phone || '-')}</td>
+                    <td>${escapeHtml(r.email || '-')}</td>
+                    <td style="color:var(--danger); font-weight:800;">R$ ${r.due.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td>
+                    <td>1/1</td>
+                    <td>Dia 10</td>
+                    <td><span style="color:var(--warning); font-weight:700;">A Receber</span></td>
+                </tr>
+            `).join('');
+        }
+
+        // CONTAS A PAGAR (FORNECEDORES / CREDITORES)
+        const pBody = document.getElementById('pagar-table-body');
+        if (storeData.payables.length === 0) {
+            pBody.innerHTML = `<tr><td colspan="7" class="empty-state">Nenhuma conta a pagar no momento.</td></tr>`;
+        } else {
+            pBody.innerHTML = storeData.payables.map(p => `
+                <tr>
+                    <td style="font-weight:700;">${escapeHtml(p.supplier || p.name)}</td>
+                    <td>${escapeHtml(p.phone || '-')}</td>
+                    <td>${escapeHtml(p.email || '-')}</td>
+                    <td style="color:var(--danger); font-weight:800;">R$ ${p.amount.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td>
+                    <td>${escapeHtml(p.installments || '1/1')}</td>
+                    <td>${escapeHtml(p.dueDate || 'Dia 15')}</td>
+                    <td><span style="color:var(--danger); font-weight:700;">${escapeHtml(p.status || 'Pendente')}</span></td>
                 </tr>
             `).join('');
         }
