@@ -1,0 +1,690 @@
+Cronograma Completo do App "Meu Negócio IA"
+
+Sua ideia deve seguir uma regra simples:
+
+O usuário fala ou tira foto. A IA organiza tudo automaticamente.
+
+Nada de dezenas de telas ou formulários.
+
+FASE 1 - MVP (Produto Inicial)
+
+Objetivo: ter o app funcionando rapidamente.
+
+Dashboard Principal
+
+Tela inicial:
+
+--------------------------------
+Meu Negócio IA
+--------------------------------
+
+🎤 Falar
+
+📷 Tirar Foto
+
+☰ Menu
+
+--------------------------------
+
+Receber: R$ 2.850
+
+Pagar: R$ 1.220
+
+Estoque baixo: 3
+
+Alertas: 2
+
+--------------------------------
+
+🔔 João vence em 3 dias
+
+🔔 Internet vence amanhã
+
+--------------------------------
+
+
+Esta será a única tela principal.
+
+Menu Lateral
+☰
+
+🏠 Início
+
+📁 Vendas
+
+📁 Estoque
+
+📁 Clientes
+
+📁 Receber
+
+📁 Pagar
+
+💸 Financeiro
+
+📁 Alertas
+
+⚙️ Configurações
+
+Sugestão da Tela Inicial
+
+Em vez de um grande "Bem-vindo", eu colocaria:
+
+Bom dia, José ( definir o nome de cadstro)
+
+
+Logo abaixo:
+
+Botões principais
+
+🎤 Falar
+
+📷 Tirar Foto
+
+Esses dois botões precisam ser os maiores da tela.
+
+Exemplo:
+
+────────────────────
+
+🎤 FALAR
+
+📷 TIRAR FOTO
+
+────────────────────
+
+
+Porque serão usados 90% do tempo.
+
+ASE 2 - Banco de Dados
+Clientes
+JSON
+{
+"id":"",
+"nome":"",
+"telefone":"",
+"observacao":""
+}
+Produtos
+JSON
+{
+"id":"",
+"nome":"",
+"categoria":"",
+"precoCompra":"",
+"precoVenda":"",
+"estoque":""
+}
+Vendas
+JSON
+{
+"cliente":"",
+"produto":"",
+"quantidade":"",
+"valor":"",
+"data":""
+}
+Receber
+JSON
+{
+"cliente":"",
+"valor":"",
+"vencimento":"",
+"status":""
+}
+Pagar
+JSON
+{
+"fornecedor":"",
+"valor":"",
+"vencimento":"",
+"status":""
+}
+
+FASE 3 - Assistente de Voz
+
+Botão principal:
+
+🎤
+
+O usuário fala.
+
+Exemplos:
+
+Registrar Venda
+Vendi 3 perfumes para João por 450 reais.
+
+
+A IA cria:
+
+venda
+cliente
+baixa estoque
+Registrar Pagamento
+João pagou os 450 reais.
+
+
+Atualiza:
+
+Status: Pago
+
+Consultar
+Quem me deve?
+
+
+Resposta:
+
+João R$450
+
+Carlos R$520
+
+Estoque
+Quantos perfumes tenho?
+
+
+Resposta:
+
+14 unidades.
+
+FASE 4 - Leitor por Câmera
+
+Essa é uma das partes mais importantes.
+
+Leitura OCR
+
+Câmera tira foto.
+
+A IA lê texto automaticamente.
+
+Foto de Nota Fiscal
+
+A IA detecta:
+
+Produto A
+10 unidades
+R$ 50
+
+Produto B
+5 unidades
+R$ 100
+
+
+Pergunta:
+
+Adicionar estoque?
+
+
+Botão:
+
+✅ Sim
+
+Foto de Boleto
+
+Detecta:
+
+Foto de Boleto
+
+Detecta:
+
+Empresa
+
+Valor
+
+Código
+
+Vencimento
+
+
+Cria:
+
+Conta a pagar
+
+Foto de Recibo
+
+Detecta:
+
+Valor
+
+Data
+
+Empresa
+
+
+Cria despesa.
+
+Foto de Lista de Produtos
+
+Exemplo:
+
+Perfume A R$50
+
+Perfume B R$70
+
+Perfume C R$100
+
+IA registra tudo.
+
+FASE 5 - Inteligência de Categorias
+
+A IA categoriza automaticamente.
+
+Exemplo.
+
+Foto:
+
+Perfume
+
+
+Categoria:
+
+Cosméticos
+
+
+Foto:
+
+Camisa Polo
+
+
+Categoria:
+
+Vestuário
+
+
+Foto:
+
+Coca-Cola
+
+
+Categoria:
+
+Bebidas
+
+FASE 6 - Sistema de Alertas
+
+Todo dia.
+
+7 dias antes
+
+João vence dia 30.
+
+
+3 dias antes
+
+⚠ João vence em 3 dias.
+
+
+1 dia antes
+
+⚠ João vence amanhã.
+
+
+Dia do vencimento
+
+🚨 João vence hoje.
+
+
+Atrasado
+
+🚨 João está atrasado há 2 dias.
+
+FASE 7 - Edição Manual
+
+O usuário toca num registro.
+
+Abre:
+
+Editar
+
+Excluir
+
+Marcar Pago
+
+Alterar Valor
+
+Alterar Data
+
+
+A IA nunca bloqueia alterações.
+
+FASE 8 - Relatórios
+
+Tela:
+
+Hoje
+
+Semana
+
+Mês
+
+Ano
+
+
+Exemplo Mês
+
+Vendido
+
+R$ 12.500
+
+Recebido
+
+R$ 8.000
+
+A Receber
+
+R$ 4.500
+
+Lucro
+
+R$ 3.700
+
+FASE 9 - IA Conversacional
+
+O diferencial.
+
+O usuário conversa como no WhatsApp.
+
+Pergunta:
+
+Quanto vendi hoje?
+
+
+Resposta:
+
+Você vendeu R$450.
+
+
+Pergunta:
+
+Quem está atrasado?
+
+
+Resposta:
+
+Carlos
+
+R$500
+
+4 dias de atraso.
+
+
+Pergunta:
+
+O que vence amanhã?
+
+
+Resposta:
+
+Internet R$120.
+
+FASE 10 - Versão Avançada
+
+Depois do MVP.
+
+WhatsApp
+
+Cobrança automática.
+
+Olá João.
+
+Seu pagamento de R$450
+vence amanhã.
+
+Leitura de Áudio
+
+O usuário envia áudio.
+
+A IA entende.
+
+Modo Offline
+
+Sem internet.
+
+O cadastro continua funcionando.
+
+Backup em Nuvem
+
+Google Drive.
+
+OneDrive.
+
+Arquitetura Recomendada
+Front-end
+Flutter (Android e iPhone)
+Banco
+Firebase
+IA
+GPT
+Reconhecimento de voz
+OCR para câmera
+
+Recursos
+
+✅ Voz
+
+✅ Foto
+
+✅ Texto
+
+✅ Alertas
+
+✅ Estoque
+
+✅ Receber
+
+✅ Pagar
+
+✅ Dashboard
+
+✅ Edição manual
+
+app assistente para
+
+Publicação Android/iPhone
+
+visual da pagina do app
+
+Tema Claro
+Azul #2563EB
+Verde #16A34A
+Laranja #EA580C
+Vermelho #DC2626
+
+Os cartões podem ter borda colorida.
+
+Exemplo:
+
+Receber → Verde
+
+Pagar → Laranja
+
+Alertas → Vermelho
+
+Estoque → Azul
+
+Tela Inicial
+
+Ao abrir o app o usuário não vê números primeiro.
+
+Ele vê o assistente.
+
+Algo parecido com:
+
+--------------------------------
+
+    Meu Negócio IA
+
+👋 Olá, José
+
+O que deseja fazer?
+
+🎤 Toque para falar
+
+📷 Tirar foto
+
+--------------------------------
+
+Sugestões:
+
+• Quanto tenho para receber?
+• Registrar venda
+• Ver estoque
+• Contas vencendo hoje
+
+--------------------------------
+
+
+Quase como ChatGPT, mas focado em negócio.
+
+Navegação por Comando
+
+O usuário fala:
+
+"Abrir vendas"
+
+O aplicativo abre:
+
+📁 Vendas
+
+"Mostrar estoque"
+
+Abre:
+
+📁 Estoque
+
+"Quanto João me deve?"
+
+O assistente responde sem abrir nenhuma tela.
+
+Menu Lateral
+
+Fica escondido.
+
+☰
+
+🏠 Assistente
+
+💰 Vendas
+
+📦 Estoque
+
+👥 Clientes
+
+💵 Financeiro
+
+🔔 Alertas
+
+⚙️ Configurações
+
+
+O usuário quase não usa.
+
+A maioria das ações acontece pela conversa.
+
+Login
+
+Sua ideia do Google é a mais inteligente.
+
+Primeiro acesso
+Entrar com Google
+
+
+Um clique apenas.
+
+Após login:
+
+Escolher nome do negócio
+
+
+Exemplo:
+
+Loja do João
+
+
+Fim.
+
+Nenhum cadastro enorme.
+
+Segurança
+
+Se o celular tiver biometria:
+
+✅ Digital
+
+✅ Face ID
+
+✅ Reconhecimento facial
+
+
+Ao abrir:
+
+Use sua digital para entrar.
+
+
+Muito mais rápido.
+
+Fluxo da Câmera
+
+Botão:
+
+📷
+
+O usuário tira foto.
+
+A IA pergunta:
+
+O que deseja fazer?
+
+• Registrar compra
+
+• Registrar gasto
+
+• Adicionar estoque
+
+• Salvar documento
+
+
+Ou detecta automaticamente.
+
+Exemplo:
+
+Foto de boleto.
+
+Resposta:
+
+Detectei um boleto.
+
+Valor:
+R$ 850
+
+Vencimento:
+15/12
+
+Adicionar à lista de pagamentos?
+
+
+✅ Confirmar
+
+Quando ele abrir, não parecer ERP.
+
+Parecer um assistente.
+
+Exemplo:
+
+Bom dia, José.
+
+Hoje você tem:
+
+🔔 2 pagamentos para receber
+
+🔔 1 conta vencendo amanhã
+
+🔔 3 produtos com estoque baixo
+
+Como posso ajudar?
+
+
+E logo abaixo:
+
+🎤 Falar
+
+📷 Tirar foto

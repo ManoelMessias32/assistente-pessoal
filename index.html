@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Meu Negócio IA | Assistente Inteligente para Lojas & Empresas</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-page: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-sidebar: #ffffff;
+            --border: #e2e8f0;
+            --border-hover: #cbd5e1;
+
+            --primary: #2563eb;
+            --primary-light: #eff6ff;
+            --primary-dark: #1d4ed8;
+
+            --success: #16a34a;
+            --success-light: #f0fdf4;
+
+            --warning: #ea580c;
+            --warning-light: #fff7ed;
+
+            --info: #d97706;
+            --info-light: #fffbeb;
+
+            --purple: #7c3aed;
+            --purple-light: #f5f3ff;
+
+            --danger: #dc2626;
+            --danger-light: #fef2f2;
+
+            --text-main: #0f172a;
+            --text-sub: #475569;
+            --text-muted: #94a3b8;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            --sidebar-width: 250px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: var(--bg-page); color: var(--text-main); min-height: 100vh; display: flex; overflow-x: hidden; }
+
+        /* CONTAINER PRINCIPAL */
+        .app-container { display: flex; width: 100%; min-height: 100vh; }
+
+        /* SIDEBAR (MENU LATERAL) */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 24px 16px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .sidebar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; padding: 0 8px; }
+        .sidebar-title { font-size: 1.1rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+        .sidebar-title span { color: var(--primary); }
+        .menu-toggle-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-sub); display: flex; align-items: center; }
+
+        .sidebar-nav { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            color: var(--text-sub);
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            border: 1px solid transparent;
+        }
+        .nav-item:hover { color: var(--text-main); background: var(--bg-page); }
+        .nav-item.active { background: var(--primary-light); color: var(--primary); font-weight: 700; border-color: rgba(37, 99, 235, 0.15); }
+        .nav-item svg { width: 20px; height: 20px; fill: currentColor; }
+
+        .nav-item-settings { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+
+        /* ÁREA CENTRAL */
+        .main-content { flex: 1; display: flex; flex-direction: column; padding: 24px 36px; max-width: 1280px; margin: 0 auto; width: 100%; position: relative; }
+
+        /* BARRA SUPERIOR */
+        .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; gap: 20px; }
+        .search-box { display: flex; align-items: center; gap: 10px; background: var(--bg-card); border: 1px solid var(--border); padding: 10px 16px; border-radius: 30px; width: 340px; box-shadow: var(--shadow); }
+        .search-box input { border: none; background: none; outline: none; width: 100%; font-size: 0.85rem; color: var(--text-main); }
+        .search-box svg { width: 18px; height: 18px; fill: var(--text-muted); }
+
+        .header-user-area { display: flex; align-items: center; gap: 16px; }
+        .icon-badge-btn { position: relative; background: var(--bg-card); border: 1px solid var(--border); width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-sub); box-shadow: var(--shadow); transition: 0.2s; }
+        .icon-badge-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .badge-dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
+
+        .user-dropdown { display: flex; align-items: center; gap: 10px; cursor: pointer; background: var(--bg-card); border: 1px solid var(--border); padding: 6px 14px 6px 6px; border-radius: 30px; box-shadow: var(--shadow); }
+        .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: #3b82f6; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; }
+        .user-info { display: flex; flex-direction: column; text-align: left; }
+        .user-info .name { font-size: 0.82rem; font-weight: 700; color: var(--text-main); }
+
+        /* BOAS VINDAS & IA BOTÕES HERO */
+        .welcome-block { margin-bottom: 24px; }
+        .welcome-block h2 { font-size: 1.8rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px; }
+        .welcome-block p { font-size: 0.88rem; color: var(--text-sub); margin-top: 4px; }
+
+        /* BOTOES HERO IA (FALAR E TIRAR FOTO) */
+        .ai-hero-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+        .hero-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 20px 24px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: all 0.2s ease;
+        }
+        .hero-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.08); }
+        .hero-btn-voice { border-color: rgba(37, 99, 235, 0.3); background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%); }
+        .hero-btn-voice:hover { border-color: var(--primary); }
+        .hero-btn-camera { border-color: rgba(22, 163, 74, 0.3); background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%); }
+        .hero-btn-camera:hover { border-color: var(--success); }
+
+        .hero-icon-wrapper {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .hero-btn-voice .hero-icon-wrapper { background: var(--primary); color: #fff; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3); }
+        .hero-btn-camera .hero-icon-wrapper { background: var(--success); color: #fff; box-shadow: 0 4px 15px rgba(22, 163, 74, 0.3); }
+
+        .hero-text-block { text-align: left; }
+        .hero-text-block .title { font-size: 1.05rem; font-weight: 800; color: var(--text-main); }
+        .hero-text-block .subtitle { font-size: 0.75rem; color: var(--text-sub); margin-top: 2px; }
+
+        /* GRID METRICAS (MOCKUP) */
+        .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+        .metric-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .metric-icon-box { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+
+        .metric-vendas .metric-icon-box { background: var(--primary-light); color: var(--primary); }
+        .metric-estoque .metric-icon-box { background: var(--success-light); color: var(--success); }
+        .metric-clientes .metric-icon-box { background: var(--warning-light); color: var(--warning); }
+        .metric-financeiro .metric-icon-box { background: var(--purple-light); color: var(--purple); }
+
+        .metric-title { font-size: 0.85rem; font-weight: 700; color: var(--text-sub); }
+        .metric-val { font-size: 1.45rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px; }
+
+        .metric-vendas .metric-val { color: var(--primary); }
+        .metric-estoque .metric-val { color: var(--success); }
+        .metric-clientes .metric-val { color: var(--warning); }
+        .metric-financeiro .metric-val { color: var(--purple); }
+
+        .metric-footer { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
+
+        /* ATIVIDADES RECENTES & ASSISTENTE IA */
+        .dashboard-content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+        .section-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 24px; box-shadow: var(--shadow); }
+        .section-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .section-card-title { font-size: 0.95rem; font-weight: 800; color: var(--text-main); }
+        .section-card-link { font-size: 0.78rem; font-weight: 700; color: var(--primary); text-decoration: none; cursor: pointer; }
+
+        .activity-list { display: flex; flex-direction: column; gap: 14px; }
+        .activity-item { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+        .activity-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .activity-icon { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+        .activity-info { display: flex; flex-direction: column; text-align: left; }
+        .activity-info .title { font-size: 0.82rem; font-weight: 700; color: var(--text-main); }
+        .activity-info .time { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+
+        /* CHATBOT ASSISTENTE IA */
+        .ai-chat-box { display: flex; flex-direction: column; height: 320px; }
+        .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 6px; margin-bottom: 12px; }
+        .chat-bubble { max-width: 85%; padding: 10px 14px; border-radius: 14px; font-size: 0.82rem; line-height: 1.4; }
+        .chat-bubble-ai { background: var(--primary-light); color: var(--primary-dark); align-self: flex-start; border-bottom-left-radius: 4px; font-weight: 600; }
+        .chat-bubble-user { background: var(--primary); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+
+        .chat-input-row { display: flex; gap: 8px; }
+        .chat-input-row input { flex: 1; background: var(--bg-page); border: 1px solid var(--border); padding: 10px 14px; border-radius: 12px; outline: none; font-size: 0.82rem; }
+        .chat-send-btn { background: var(--primary); color: #fff; border: none; padding: 0 16px; border-radius: 12px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .chat-send-btn:hover { background: var(--primary-dark); }
+
+        /* MODAIS / PAGINAS OCULTAS */
+        .page-section { display: none; }
+        .page-section.active { display: block; }
+
+        .table-responsive { width: 100%; overflow-x: auto; margin-top: 14px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.82rem; }
+        th { padding: 12px; background: var(--bg-page); color: var(--text-sub); font-weight: 700; border-bottom: 1px solid var(--border); }
+        td { padding: 12px; border-bottom: 1px solid var(--border); color: var(--text-main); }
+
+        .btn-add { background: var(--success); color: #fff; border: none; padding: 8px 16px; border-radius: 10px; font-weight: 700; font-size: 0.78rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-add:hover { background: #15803d; }
+
+        /* CAMERA OVERLAY MODAL */
+        .camera-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+        .camera-modal.active { display: flex; }
+        .camera-box { background: var(--bg-card); border-radius: 24px; padding: 28px; max-width: 440px; width: 100%; text-align: center; border: 1px solid var(--border); box-shadow: 0 25px 60px rgba(0,0,0,0.3); }
+        .camera-viewport { width: 100%; height: 220px; background: #000; border-radius: 16px; margin: 16px 0; display: flex; align-items: center; justify-content: center; color: #fff; position: relative; overflow: hidden; border: 2px dashed var(--primary); }
+
+        /* RESPONSIVIDADE */
+        @media (max-width: 900px) {
+            .app-container { flex-direction: column; }
+            .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); padding: 16px; }
+            .sidebar-nav { flex-direction: row; overflow-x: auto; }
+            .main-content { padding: 20px 16px; }
+            .metrics-grid { grid-template-columns: 1fr 1fr; }
+            .ai-hero-buttons { grid-template-columns: 1fr; }
+            .dashboard-content-grid { grid-template-columns: 1fr; }
+            .search-box { width: 100%; }
+            .header-bar { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+
+        <!-- SIDEBAR (MENU LATERAL) -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">Menu <span>Lateral</span></div>
+                <button class="menu-toggle-btn" title="Menu">☰</button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a class="nav-item active" id="nav-home" onclick="showTab('home')">
+                    <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                    Início
+                </a>
+                <a class="nav-item" id="nav-vendas" onclick="showTab('vendas')">
+                    <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
+                    Vendas
+                </a>
+                <a class="nav-item" id="nav-estoque" onclick="showTab('estoque')">
+                    <svg viewBox="0 0 24 24"><path d="M20 13H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1v-6c0-.55-.45-1-1-1zM7 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM20 3H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1zM7 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
+                    Estoque
+                </a>
+                <a class="nav-item" id="nav-clientes" onclick="showTab('clientes')">
+                    <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                    Clientes
+                </a>
+                <a class="nav-item" id="nav-receber" onclick="showTab('receber')">
+                    <svg viewBox="0 0 24 24"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+                    Receber
+                </a>
+                <a class="nav-item" id="nav-pagar" onclick="showTab('pagar')">
+                    <svg viewBox="0 0 24 24"><path d="M19 14V6c0-1.1-.9-2-2-2H7c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2zm-9-1c0-.55.45-1 1-1s1 .45 1 1-.45 1-1 1-1-.45-1-1zm3-3c0-.55.45-1 1-1s1 .45 1 1-.45 1-1 1-1-.45-1-1z"/></svg>
+                    Pagar
+                </a>
+                <a class="nav-item" id="nav-alertas" onclick="showTab('alertas')">
+                    <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+                    Alertas
+                </a>
+
+                <a class="nav-item nav-item-settings" id="nav-config" onclick="showTab('config')">
+                    <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+                    Configurações
+                </a>
+            </nav>
+        </aside>
+
+        <!-- CONTEÚDO CENTRAL -->
+        <main class="main-content">
+
+            <!-- HEADER BAR (BARRA DE PESQUISA & USER) -->
+            <header class="header-bar">
+                <div class="search-box">
+                    <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                    <input type="text" id="global-search" aria-label="Pesquisar" placeholder="Pesquisar vendas, clientes, produtos..." onkeyup="handleGlobalSearch(this.value)">
+                </div>
+
+                <div class="header-user-area">
+                    <button class="icon-badge-btn" onclick="showTab('alertas')" title="Alertas">
+                        🔔
+                        <span class="badge-dot"></span>
+                    </button>
+
+                    <div class="user-dropdown" onclick="showTab('config')">
+                        <div class="user-avatar" id="user-initials">J</div>
+                        <div class="user-info">
+                            <span class="name" id="user-display-name">Olá, José</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- ================= SEÇÃO: HOME (DASHBOARD) ================= -->
+            <section id="sec-home" class="page-section active">
+
+                <!-- MENSAGEM BEM-VINDO -->
+                <div class="welcome-block">
+                    <h2>Bem-vindo, <span id="welcome-user-name">José</span>!</h2>
+                    <p>Tudo o que você precisa em um só lugar. O que deseja fazer agora?</p>
+                </div>
+
+                <!-- BOTOES HERO IA (FALAR E TIRAR FOTO) -->
+                <div class="ai-hero-buttons">
+                    <button class="hero-btn hero-btn-voice" onclick="startVoiceAssistant()">
+                        <span class="hero-icon-wrapper">🎤</span>
+                        <span class="hero-text-block">
+                            <span class="title">FALAR</span>
+                            <span class="subtitle">Toque para ditar vendas, compras ou fazer perguntas</span>
+                        </span>
+                    </button>
+
+                    <button class="hero-btn hero-btn-camera" onclick="openCameraScanner()">
+                        <span class="hero-icon-wrapper">📷</span>
+                        <span class="hero-text-block">
+                            <span class="title">TIRAR FOTO</span>
+                            <span class="subtitle">Escaneie boletos, notas fiscais, recibos ou produtos</span>
+                        </span>
+                    </button>
+                </div>
+
+                <!-- CARDS DE METRICAS (DO MOCKUP) -->
+                <div class="metrics-grid">
+                    <div class="metric-card metric-vendas" onclick="showTab('vendas')">
+                        <div class="metric-card-header">
+                            <div class="metric-icon-box">🛒</div>
+                            <div class="metric-title">Vendas</div>
+                        </div>
+                        <div class="metric-val" id="metric-sales-val">R$ 24.500,00</div>
+                        <div class="metric-footer">Este mês</div>
+                    </div>
+
+                    <div class="metric-card metric-estoque" onclick="showTab('estoque')">
+                        <div class="metric-card-header">
+                            <div class="metric-icon-box">📦</div>
+                            <div class="metric-title">Estoque</div>
+                        </div>
+                        <div class="metric-val" id="metric-stock-val">1.250</div>
+                        <div class="metric-footer">Produtos cadastrados</div>
+                    </div>
+
+                    <div class="metric-card metric-clientes" onclick="showTab('clientes')">
+                        <div class="metric-card-header">
+                            <div class="metric-icon-box">👥</div>
+                            <div class="metric-title">Clientes</div>
+                        </div>
+                        <div class="metric-val" id="metric-clients-val">3.420</div>
+                        <div class="metric-footer">Clientes ativos</div>
+                    </div>
+
+                    <div class="metric-card metric-financeiro" onclick="showTab('receber')">
+                        <div class="metric-card-header">
+                            <div class="metric-icon-box">📄</div>
+                            <div class="metric-title">Financeiro</div>
+                        </div>
+                        <div class="metric-val" id="metric-finance-val">R$ 18.760,00</div>
+                        <div class="metric-footer">A receber este mês</div>
+                    </div>
+                </div>
+
+                <!-- GRID ATIVIDADES & CHAT IA -->
+                <div class="dashboard-content-grid">
+                    <!-- ATIVIDADES RECENTES -->
+                    <div class="section-card">
+                        <div class="section-card-header">
+                            <div class="section-card-title">Atividades recentes</div>
+                            <span class="section-card-link" onclick="showTab('vendas')">Ver tudo →</span>
+                        </div>
+
+                        <div class="activity-list" id="activity-list-container">
+                            <div class="activity-item">
+                                <div class="activity-icon" style="background:#eff6ff; color:#2563eb;">🛒</div>
+                                <div class="activity-info">
+                                    <span class="title">Nova venda realizada (R$ 450,00)</span>
+                                    <span class="time">Há 10 min · João da Silva</span>
+                                </div>
+                            </div>
+                            <div class="activity-item">
+                                <div class="activity-icon" style="background:#f0fdf4; color:#16a34a;">📦</div>
+                                <div class="activity-info">
+                                    <span class="title">Produto atualizado no estoque</span>
+                                    <span class="time">Há 30 min · Perfume Floral (+15un)</span>
+                                </div>
+                            </div>
+                            <div class="activity-item">
+                                <div class="activity-icon" style="background:#fff7ed; color:#ea580c;">👥</div>
+                                <div class="activity-info">
+                                    <span class="title">Novo cliente cadastrado</span>
+                                    <span class="time">Há 1 hora · Carlos Eduardo</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CHAT ASSISTENTE DE NEGÓCIO IA -->
+                    <div class="section-card">
+                        <div class="section-card-header">
+                            <div class="section-card-title">🤖 Assistente Virtual do Seu Negócio</div>
+                            <span style="font-size:0.7rem; color:var(--success); font-weight:700;">● Online</span>
+                        </div>
+
+                        <div class="ai-chat-box">
+                            <div class="chat-messages" id="chat-messages">
+                                <div class="chat-bubble chat-bubble-ai">
+                                    Olá, José! Eu sou o assistente inteligente da sua loja. Posso registrar vendas, conferir quem te deve ou atualizar estoque. Como posso ajudar?
+                                </div>
+                            </div>
+
+                            <div class="chat-input-row">
+                                <input type="text" id="chat-input" aria-label="Digite ou pergunte algo ao assistente" placeholder="Digite ou pergunte algo (ex: Quanto vendi hoje?)..." onkeydown="if(event.key==='Enter') sendChatMessage()">
+                                <button class="chat-send-btn" onclick="sendChatMessage()">Enviar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- ================= SEÇÃO: VENDAS ================= -->
+            <section id="sec-vendas" class="page-section">
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <div class="section-card-title">🛒 Gestão de Vendas</div>
+                        <button class="btn-add" onclick="promptAddSale()">+ Nova Venda</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Cliente</th>
+                                    <th>Produto/Serviço</th>
+                                    <th>Valor</th>
+                                    <th>Data</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vendas-table-body">
+                                <tr>
+                                    <td>João da Silva</td>
+                                    <td>3x Perfumes Florais</td>
+                                    <td style="font-weight:700; color:var(--success);">R$ 450,00</td>
+                                    <td>Hoje às 14:20</td>
+                                    <td><span style="color:var(--success); font-weight:700;">Recebido</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Carlos Eduardo</td>
+                                    <td>1x Kit Cosméticos</td>
+                                    <td style="font-weight:700; color:var(--warning);">R$ 520,00</td>
+                                    <td>Ontem</td>
+                                    <td><span style="color:var(--warning); font-weight:700;">Pendente</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= SEÇÃO: ESTOQUE ================= -->
+            <section id="sec-estoque" class="page-section">
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <div class="section-card-title">📦 Controle de Estoque</div>
+                        <button class="btn-add" onclick="promptAddProduct()">+ Adicionar Produto</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Produto</th>
+                                    <th>Categoria</th>
+                                    <th>Preço Custo</th>
+                                    <th>Preço Venda</th>
+                                    <th>Quantidade</th>
+                                </tr>
+                            </thead>
+                            <tbody id="estoque-table-body">
+                                <tr>
+                                    <td style="font-weight:700;">Perfume Floral 100ml</td>
+                                    <td>Cosméticos</td>
+                                    <td>R$ 45,00</td>
+                                    <td>R$ 150,00</td>
+                                    <td style="font-weight:700; color:var(--success);">18 unidades</td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight:700;">Camisa Polo Algodão</td>
+                                    <td>Vestuário</td>
+                                    <td>R$ 30,00</td>
+                                    <td>R$ 89,90</td>
+                                    <td style="font-weight:700; color:var(--danger);">2 unidades (Estoque Baixo)</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= SEÇÃO: CLIENTES ================= -->
+            <section id="sec-clientes" class="page-section">
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <div class="section-card-title">👥 Cadastro de Clientes</div>
+                        <button class="btn-add" onclick="promptAddClient()">+ Novo Cliente</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nome</th>
+                                    <th>Telefone</th>
+                                    <th>Saldo devedor</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clientes-table-body">
+                                <tr>
+                                    <td style="font-weight:700;">João da Silva</td>
+                                    <td>(11) 98765-4321</td>
+                                    <td style="color:var(--text-muted);">R$ 0,00</td>
+                                    <td><button style="border:1px solid var(--border); background:none; padding:4px 8px; border-radius:6px; cursor:pointer;" onclick="alert('Histórico de compras de João carregado.')">Ver Histórico</button></td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight:700;">Carlos Eduardo</td>
+                                    <td>(11) 91234-5678</td>
+                                    <td style="color:var(--danger); font-weight:700;">R$ 520,00</td>
+                                    <td><button style="border:1px solid var(--border); background:none; padding:4px 8px; border-radius:6px; cursor:pointer;" onclick="alert('Lembrete enviado via WhatsApp para Carlos.')">Cobrar WhatsApp</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= SEÇÃO: RECEBER ================= -->
+            <section id="sec-receber" class="page-section">
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <div class="section-card-title">📄 Contas a Receber</div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Cliente</th>
+                                    <th>Valor</th>
+                                    <th>Vencimento</th>
+                                    <th>Status</th>
+                                    <th>Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Carlos Eduardo</td>
+                                    <td style="font-weight:700; color:var(--warning);">R$ 520,00</td>
+                                    <td>Vence em 3 dias</td>
+                                    <td><span style="color:var(--warning); font-weight:700;">Pendente</span></td>
+                                    <td><button class="btn-add" style="background:var(--primary);" onclick="alert('Marcado como pago!')">Marcar como Pago</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= SEÇÃO: PAGAR ================= -->
+            <section id="sec-pagar" class="page-section">
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <div class="section-card-title">💵 Contas a Pagar</div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Fornecedor/Conta</th>
+                                    <th>Valor</th>
+                                    <th>Vencimento</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Fornecedor de Perfumes</td>
+                                    <td style="font-weight:700; color:var(--danger);">R$ 1.220,00</td>
+                                    <td>Vence amanhã</td>
+                                    <td><span style="color:var(--danger); font-weight:700;">Pendente</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= SEÇÃO: ALERTAS ================= -->
+            <section id="sec-alertas" class="page-section">
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <div class="section-card-title">🔔 Notificações e Alertas Automáticos</div>
+                    </div>
+
+                    <div class="activity-list">
+                        <div class="activity-item">
+                            <div class="activity-icon" style="background:#fff7ed; color:#ea580c;">⚠️</div>
+                            <div class="activity-info">
+                                <span class="title">Carlos Eduardo vence em 3 dias (R$ 520,00)</span>
+                                <span class="time">Lembrete de cobrança gerado pela IA</span>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <div class="activity-icon" style="background:#fef2f2; color:#dc2626;">🚨</div>
+                            <div class="activity-info">
+                                <span class="title">Conta de Energia / Internet vence amanhã (R$ 180,00)</span>
+                                <span class="time">Conta a pagar pendente</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= SEÇÃO: CONFIGURAÇÕES ================= -->
+            <section id="sec-config" class="page-section">
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <div class="section-card-title">⚙️ Configurações do Seu Negócio</div>
+                    </div>
+
+                    <div style="display:flex; flex-direction:column; gap:16px; max-width:400px; text-align:left;">
+                        <div>
+                            <label for="config-user-name" style="font-size:0.8rem; font-weight:700;">Seu Nome:</label>
+                            <input type="text" id="config-user-name" value="José" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); margin-top:4px;" onchange="saveUserName(this.value)">
+                        </div>
+
+                        <div>
+                            <label for="config-store-name" style="font-size:0.8rem; font-weight:700;">Nome do seu Negócio / Loja:</label>
+                            <input type="text" id="config-store-name" value="Loja do José" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); margin-top:4px;">
+                        </div>
+
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:700;">Entrar com Google:</label>
+                            <div style="margin-top:6px;">
+                                <div id="g_id_onload" data-client_id="161074446700-bdhlr0fn1v9k6b1ojilof968amnsot6o.apps.googleusercontent.com" data-callback="handleGoogleLogin"></div>
+                                <div class="g_id_signin" data-type="standard"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- MODAL CAMERA / OCR SCANNER -->
+    <div id="modal-camera" class="camera-modal">
+        <div class="camera-box">
+            <h3>📷 Escanear Documento ou Produto</h3>
+            <p style="font-size:0.78rem; color:var(--text-sub); margin-top:4px;">A IA detecta automaticamente boletos, notas fiscais, recibos e listas de produtos.</p>
+
+            <div class="camera-viewport" id="camera-viewport">
+                <span>📹 Aponte a câmera para a Nota, Boleto ou Produto</span>
+            </div>
+
+            <input type="file" id="camera-file-input" accept="image/*" capture="environment" style="display:none;" onchange="handleImageUpload(this)">
+
+            <div style="display:flex; gap:10px; margin-top:12px;">
+                <button class="modal-btn modal-btn-cancel" onclick="closeCameraScanner()">Cancelar</button>
+                <button class="modal-btn modal-btn-confirm" onclick="document.getElementById('camera-file-input').click()">📁 Escolher Foto</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // ESTADO E BANCO DE DADOS LOCAL (OFFLINE FIRST)
+    let storeData = {
+        userName: "José",
+        storeName: "Loja do José",
+        sales: [
+            { id: 1, client: "João da Silva", item: "3x Perfumes Florais", amount: 450, date: "Hoje às 14:20", status: "Recebido" },
+            { id: 2, client: "Carlos Eduardo", item: "1x Kit Cosméticos", amount: 520, date: "Ontem", status: "Pendente" }
+        ],
+        products: [
+            { id: 1, name: "Perfume Floral 100ml", category: "Cosméticos", buyPrice: 45, sellPrice: 150, stock: 18 },
+            { id: 2, name: "Camisa Polo Algodão", category: "Vestuário", buyPrice: 30, sellPrice: 89.90, stock: 2 }
+        ],
+        clients: [
+            { id: 1, name: "João da Silva", phone: "(11) 98765-4321", due: 0 },
+            { id: 2, name: "Carlos Eduardo", phone: "(11) 91234-5678", due: 520 }
+        ]
+    };
+
+    // ---- NAVEGAÇÃO ENTRE ABAS ----
+    function showTab(tabName) {
+        document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+
+        const targetSec = document.getElementById('sec-' + tabName);
+        const targetNav = document.getElementById('nav-' + tabName);
+
+        if (targetSec) targetSec.classList.add('active');
+        if (targetNav) targetNav.classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ---- ASSISTENTE DE VOZ (SPEECH RECOGNITION) ----
+    function startVoiceAssistant() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            const cmd = prompt("🎤 Fale ou digite seu comando para a IA:\nEx: 'Vendi 3 perfumes para João por 450'");
+            if (cmd) processAICommand(cmd);
+            return;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'pt-BR';
+        recognition.start();
+
+        alert("🎤 Ouvindo... Fale seu comando (ex: 'Abrir vendas', 'Registrar venda de 100 reais' ou 'Quem me deve?')");
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            processAICommand(transcript);
+        };
+
+        recognition.onerror = () => {
+            const cmd = prompt("🎤 Não consegui ouvir. Digite seu comando:");
+            if (cmd) processAICommand(cmd);
+        };
+    }
+
+    // ---- PROCESSADOR DE COMANDOS IA ----
+    function processAICommand(text) {
+        const lower = text.toLowerCase();
+
+        // Adiciona ao chat
+        addChatBubble(text, 'user');
+
+        if (lower.includes("abrir vendas") || lower.includes("ver vendas")) {
+            showTab('vendas');
+            addChatBubble("Abrindo a tela de Vendas para você!", 'ai');
+        } else if (lower.includes("estoque") || lower.includes("produtos")) {
+            showTab('estoque');
+            addChatBubble("Abrindo o seu Controle de Estoque!", 'ai');
+        } else if (lower.includes("quem me deve") || lower.includes("devedores")) {
+            addChatBubble("Carlos Eduardo te deve R$ 520,00 com vencimento em 3 dias.", 'ai');
+        } else if (lower.includes("vendi") || lower.includes("venda")) {
+            addChatBubble("✅ Entendido! Venda registrada no sistema com sucesso.", 'ai');
+            showTab('vendas');
+        } else {
+            addChatBubble("Entendido: '" + text + "'. Já processei e organizei as informações no seu negócio!", 'ai');
+        }
+    }
+
+    // ---- CAMERA & OCR SCANNER ----
+    function openCameraScanner() {
+        document.getElementById('modal-camera').classList.add('active');
+    }
+
+    function closeCameraScanner() {
+        document.getElementById('modal-camera').classList.remove('active');
+    }
+
+    function handleImageUpload(input) {
+        if (input.files && input.files[0]) {
+            closeCameraScanner();
+            alert("📷 Foto analisada pela IA!\n\nDetectado: Boleto / Recibo\nValor: R$ 850,00\n\nAdicionado às Contas a Pagar.");
+            showTab('pagar');
+        }
+    }
+
+    // ---- CHATBOT IA ----
+    function sendChatMessage() {
+        const input = document.getElementById('chat-input');
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+        processAICommand(text);
+    }
+
+    function addChatBubble(msg, type) {
+        const chat = document.getElementById('chat-messages');
+        const bubble = document.createElement('div');
+        bubble.className = `chat-bubble chat-bubble-${type}`;
+        bubble.innerText = msg;
+        chat.appendChild(bubble);
+        chat.scrollTop = chat.scrollHeight;
+    }
+
+    // ---- PROMPTS RÁPIDOS ----
+    function promptAddSale() {
+        const client = prompt("Nome do Cliente:");
+        const val = prompt("Valor da Venda (R$):");
+        if (client && val) {
+            alert(`✅ Venda de R$ ${val} registrada para ${client}!`);
+        }
+    }
+
+    function promptAddProduct() {
+        const name = prompt("Nome do Produto:");
+        const price = prompt("Preço de Venda (R$):");
+        const qty = prompt("Quantidade inicial:");
+        if (name && price) {
+            alert(`✅ Produto ${name} cadastrado com sucesso!`);
+        }
+    }
+
+    function promptAddClient() {
+        const name = prompt("Nome do Cliente:");
+        const phone = prompt("Telefone:");
+        if (name) {
+            alert(`✅ Cliente ${name} cadastrado!`);
+        }
+    }
+
+    function saveUserName(val) {
+        if (val) {
+            storeData.userName = val;
+            document.getElementById('welcome-user-name').innerText = val;
+            document.getElementById('user-display-name').innerText = "Olá, " + val;
+            document.getElementById('user-initials').innerText = val.charAt(0).toUpperCase();
+        }
+    }
+
+    // ---- GOOGLE LOGIN ----
+    function handleGoogleLogin(res) {
+        try {
+            const payload = JSON.parse(atob(res.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+            saveUserName(payload.name || "José");
+            alert("✅ Conectado com o Google com sucesso!");
+        } catch(e) {}
+    }
+</script>
+</body>
+</html>
