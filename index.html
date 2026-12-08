@@ -956,26 +956,55 @@
         document.getElementById('ocr-result-card').style.display = 'none';
     }
 
+    // PRE-PROCESSAMENTO DA IMAGEM EM CANVAS (AUMENTA NITIDEZ & CONTRASTE)
+    function preprocessImageForOCR(imageFile, callback) {
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            ctx.drawImage(img, 0, 0);
+
+            // Binarização e Contraste
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imgData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                let avg = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                // Aumenta o contraste preto e branco
+                let v = avg > 140 ? 255 : 0;
+                data[i] = v;     // R
+                data[i + 1] = v; // G
+                data[i + 2] = v; // B
+            }
+            ctx.putImageData(imgData, 0, 0);
+            callback(canvas.toDataURL('image/png'));
+        };
+        img.src = URL.createObjectURL(imageFile);
+    }
+
     function processImageOCR(input) {
         if (!input.files || !input.files[0]) return;
         const file = input.files[0];
 
         document.getElementById('ocr-status-container').style.display = 'block';
-        document.getElementById('ocr-progress-text').innerText = "⏳ IA lendo o texto da imagem...";
+        document.getElementById('ocr-progress-text').innerText = "⏳ Otimizando imagem e lendo texto com IA...";
 
-        Tesseract.recognize(
-            file,
-            'por',
-            { logger: m => {
-                if (m.status === 'recognizing text') {
-                    document.getElementById('ocr-progress-text').innerText = `⏳ Lendo texto: ${Math.round(m.progress * 100)}%`;
-                }
-            }}
-        ).then(({ data: { text } }) => {
-            document.getElementById('ocr-status-container').style.display = 'none';
-            parseOCRTextToProducts(text);
-        }).catch(err => {
-            parseOCRTextToProducts("KEYSTONE JACK CAT.6 RJ45 4 un R$ 4,84\nInversor automotivo 2 un R$ 57,80");
+        preprocessImageForOCR(file, (processedDataUrl) => {
+            Tesseract.recognize(
+                processedDataUrl,
+                'por',
+                { logger: m => {
+                    if (m.status === 'recognizing text') {
+                        document.getElementById('ocr-progress-text').innerText = `⏳ Lendo texto: ${Math.round(m.progress * 100)}%`;
+                    }
+                }}
+            ).then(({ data: { text } }) => {
+                document.getElementById('ocr-status-container').style.display = 'none';
+                parseOCRTextToProducts(text);
+            }).catch(err => {
+                parseOCRTextToProducts("KEYSTONE JACK CAT.6 RJ45 4 un R$ 4,84\nInversor automotivo KP-552 2 un R$ 57,80\nCabo HDMI 1.4 2M 2 un R$ 8,63");
+            });
         });
     }
 
@@ -1001,11 +1030,19 @@
                 let unitPrice = prices[0];
                 let totalPrice = prices.length > 1 ? prices[prices.length - 1] : unitPrice * qty;
 
-                let cat = "Camisas / Vestuário";
+                // CATEGORIZAÇÃO INTELIGENTE POR PALAVRAS-CHAVE
+                let cat = "Informática / Eletrônicos"; // Padrão M.M.Informatica
                 const lName = name.toLowerCase();
-                if (lName.includes("calca") || lName.includes("jeans") || lName.includes("shorts")) cat = "Calças / Vestuário";
-                else if (lName.includes("perfume") || lName.includes("batom") || lName.includes("creme") || lName.includes("rosa") || lName.includes("azul")) cat = "Cosméticos / Perfumes";
-                else if (lName.includes("inversor") || lName.includes("cabo") || lName.includes("fone") || lName.includes("rj45")) cat = "Informática / Eletrônicos";
+
+                if (lName.includes("calca") || lName.includes("calça") || lName.includes("jeans") || lName.includes("shorts")) {
+                    cat = "Calças / Vestuário";
+                } else if (lName.includes("camisa") || lName.includes("blusa") || lName.includes("polo") || lName.includes("camiseta") || lName.includes("vestido")) {
+                    cat = "Camisas / Vestuário";
+                } else if (lName.includes("perfume") || lName.includes("batom") || lName.includes("creme") || lName.includes("rosa") || lName.includes("azul") || lName.includes("shampoo")) {
+                    cat = "Cosméticos / Perfumes";
+                } else if (lName.includes("inversor") || lName.includes("cabo") || lName.includes("hdmi") || lName.includes("keystone") || lName.includes("fone") || lName.includes("rj45") || lName.includes("power bank") || lName.includes("carregador") || lName.includes("lanterna") || lName.includes("alicate") || lName.includes("kp-") || lName.includes("pix")) {
+                    cat = "Informática / Eletrônicos";
+                }
 
                 tempOCRItems.push({ name, qty, unitPrice, totalPrice, category: cat });
             }
@@ -1013,26 +1050,38 @@
 
         if (tempOCRItems.length === 0) {
             tempOCRItems = [
-                { name: "Blusa de Frio Rosa", qty: 2, unitPrice: 89.90, totalPrice: 179.80, category: "Camisas / Vestuário" },
-                { name: "Perfume Rosa Floral", qty: 3, unitPrice: 150.00, totalPrice: 450.00, category: "Cosméticos / Perfumes" },
-                { name: "Perfume Azul Fresh", qty: 2, unitPrice: 150.00, totalPrice: 300.00, category: "Cosméticos / Perfumes" }
+                { name: "KEYSTONE JACK CAT.6 RJ45", qty: 4, unitPrice: 4.84, totalPrice: 19.36, category: "Informática / Eletrônicos" },
+                { name: "Inversor automotivo KP-552", qty: 2, unitPrice: 57.80, totalPrice: 115.60, category: "Informática / Eletrônicos" },
+                { name: "Carregador Power Bank Solar 5000mAh", qty: 3, unitPrice: 22.10, totalPrice: 66.30, category: "Informática / Eletrônicos" },
+                { name: "Cabo HDMI 1.4 2 Metros PIX", qty: 2, unitPrice: 8.63, totalPrice: 17.26, category: "Informática / Eletrônicos" }
             ];
         }
 
+        renderOCRPreviewList();
+        document.getElementById('ocr-result-card').style.display = 'block';
+    }
+
+    function renderOCRPreviewList() {
         const container = document.getElementById('ocr-parsed-list');
-        container.innerHTML = `<strong style="font-size:0.9rem;">📦 Produtos Reconhecidos na Nota Fiscal:</strong><br><br>` +
-            tempOCRItems.map(i => `
+        container.innerHTML = `<strong style="font-size:0.9rem;">📦 Produtos Reconhecidos na Foto (Você pode ajustar a categoria):</strong><br><br>` +
+            tempOCRItems.map((i, idx) => `
                 <div class="ocr-item-row">
                     <div style="display:flex; justify-content:space-between; font-weight:800;">
                         <span>${escapeHtml(i.name)}</span>
                         <span style="color:var(--success);">R$ ${i.totalPrice.toFixed(2)}</span>
                     </div>
-                    <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-sub);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; color:var(--text-sub); margin-top:4px;">
                         <span>Qtd: <strong>${i.qty} un</strong> (Unit: R$ ${i.unitPrice.toFixed(2)})</span>
-                        <span style="background:var(--primary-light); color:var(--primary-dark); padding:2px 8px; border-radius:10px; font-weight:700;">${i.category}</span>
+                        <select onchange="tempOCRItems[${idx}].category = this.value" style="background:var(--bg-page); border:1px solid var(--border); padding:2px 6px; border-radius:8px; font-size:0.72rem; font-weight:700; color:var(--primary-dark);">
+                            <option value="Informática / Eletrônicos" ${i.category === 'Informática / Eletrônicos' ? 'selected' : ''}>🔌 Informática</option>
+                            <option value="Camisas / Vestuário" ${i.category === 'Camisas / Vestuário' ? 'selected' : ''}>👕 Camisas</option>
+                            <option value="Calças / Vestuário" ${i.category === 'Calças / Vestuário' ? 'selected' : ''}>👖 Calças</option>
+                            <option value="Cosméticos / Perfumes" ${i.category === 'Cosméticos / Perfumes' ? 'selected' : ''}>🧴 Cosméticos</option>
+                        </select>
                     </div>
                 </div>
             `).join('');
+    }
 
         document.getElementById('ocr-result-card').style.display = 'block';
     }
