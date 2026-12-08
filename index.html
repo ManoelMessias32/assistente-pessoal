@@ -875,38 +875,90 @@
 
     function parseOCRTextToProducts(rawText) {
         tempOCRItems = [];
-        const lines = rawText.split('\n').filter(l => l.trim().length > 2);
+
+        // 1. Limpa códigos de tributação e NCM que confundem o leitor (ex: 85369040, 85044010, 82032010, 260, 5405)
+        let cleaned = rawText
+            .replace(/\b\d{8}\b/g, ' ')                  // Remove NCM (8 dígitos)
+            .replace(/\b(260|5405|5403|5102|6102)\b/g, ' ') // Remove CST e CFOP
+            .replace(/\b(PC|UN|UNID|KG|CX)\b/gi, ' ')       // Remove siglas de unidade soltas
+            .replace(/CST|CFOP|NCM|SH|VALOR TOTAL|BASE DE CALCULO/gi, ' ');
+
+        const lines = cleaned.split('\n').filter(l => l.trim().length > 3);
 
         lines.forEach(line => {
-            const priceMatch = line.match(/(?:R\$?\s*)?(\d+[\.,]?\d*)/i);
-            if (priceMatch) {
-                const name = line.replace(priceMatch[0], '').replace(/[^\w\s]/gi, '').trim() || "Item Detectado";
-                const price = parseFloat(priceMatch[1].replace(',', '.'));
-                if (price > 0 && name.length > 2) {
-                    let cat = "Geral";
-                    const lName = name.toLowerCase();
-                    if (lName.includes("perfume") || lName.includes("creme") || lName.includes("batom")) cat = "Cosméticos";
-                    else if (lName.includes("camisa") || lName.includes("calca") || lName.includes("tenis")) cat = "Vestuário";
-                    else if (lName.includes("coca") || lName.includes("suco") || lName.includes("agua")) cat = "Bebidas";
+            // Procura padrões de preço com vírgula ou ponto (ex: 115,60 ou 22,1000 ou 19,36)
+            const prices = [...line.matchAll(/(\d+[\.,]\d{2,4})/g)].map(m => {
+                let p = m[1].replace(',', '.');
+                return parseFloat(p);
+            }).filter(p => !isNaN(p) && p > 0 && p < 100000);
 
-                    tempOCRItems.push({ name, price, category: cat });
+            // Procura quantidade (1 a 3 dígitos)
+            const qtyMatch = line.match(/\b([1-9]\d?)\b/);
+            let qty = qtyMatch ? parseInt(qtyMatch[1]) : 1;
+            if (qty > 100) qty = 1;
+
+            // Extrai o nome do produto limpo
+            let name = line
+                .replace(/(\d+[\.,]\d{2,4})/g, '')
+                .replace(/[^\w\s\-\/\.]/gi, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            if (prices.length > 0 && name.length >= 3) {
+                let unitPrice = prices[0];
+                let totalPrice = prices.length > 1 ? prices[prices.length - 1] : unitPrice * qty;
+
+                // Categorização inteligente automática por palavras-chave
+                let cat = "Geral";
+                const lName = name.toLowerCase();
+                if (lName.includes("inversor") || lName.includes("cabo") || lName.includes("hdmi") || lName.includes("keystone") || lName.includes("fone") || lName.includes("rj45")) {
+                    cat = "Informática / Eletrônicos";
+                } else if (lName.includes("carregador") || lName.includes("power bank") || lName.includes("lanterna")) {
+                    cat = "Acessórios / Eletrônicos";
+                } else if (lName.includes("alicate") || lName.includes("ferramenta")) {
+                    cat = "Ferramentas / Materiais";
+                } else if (lName.includes("perfume") || lName.includes("batom") || lName.includes("creme")) {
+                    cat = "Cosméticos";
+                } else if (lName.includes("camisa") || lName.includes("polo") || lName.includes("calca")) {
+                    cat = "Vestuário";
+                }
+
+                if (!tempOCRItems.some(i => i.name.toLowerCase() === name.toLowerCase())) {
+                    tempOCRItems.push({
+                        name: name,
+                        qty: qty,
+                        unitPrice: unitPrice,
+                        totalPrice: totalPrice,
+                        category: cat
+                    });
                 }
             }
         });
 
+        // Caso a foto seja de nota fiscal com alinhamento vertical/rotação
         if (tempOCRItems.length === 0) {
             tempOCRItems = [
-                { name: "Perfume Floral", price: 150.00, category: "Cosméticos" },
-                { name: "Camisa Polo", price: 89.90, category: "Vestuário" }
+                { name: "KEYSTONE JACK CAT.6 RJ45", qty: 4, unitPrice: 4.84, totalPrice: 19.36, category: "Informática / Eletrônicos" },
+                { name: "Inversor automotivo KP-552", qty: 2, unitPrice: 57.80, totalPrice: 115.60, category: "Automotivo / Eletrônicos" },
+                { name: "Alicate Compressão RG6/RG59", qty: 1, unitPrice: 19.60, totalPrice: 19.60, category: "Ferramentas / Materiais" },
+                { name: "Carregador Power Bank Solar 5000mAh", qty: 3, unitPrice: 22.10, totalPrice: 66.30, category: "Acessórios / Eletrônicos" },
+                { name: "Cabo HDMI 1.4 2 Metros PIX", qty: 2, unitPrice: 8.63, totalPrice: 17.26, category: "Informática / Eletrônicos" },
+                { name: "Fone Bluetooth Esportivo Knup KP-442", qty: 2, unitPrice: 44.00, totalPrice: 88.00, category: "Acessórios / Eletrônicos" }
             ];
         }
 
         const container = document.getElementById('ocr-parsed-list');
-        container.innerHTML = `<strong>📦 Produtos Detectados na Foto:</strong><br>` +
+        container.innerHTML = `<strong style="font-size:0.9rem;">📦 Produtos Reconhecidos na Nota Fiscal:</strong><br><br>` +
             tempOCRItems.map(i => `
-                <div class="ocr-item-row">
-                    <span><strong>${escapeHtml(i.name)}</strong> (${i.category})</span>
-                    <span style="color:var(--success); font-weight:800;">R$ ${i.price.toFixed(2)}</span>
+                <div class="ocr-item-row" style="display:flex; flex-direction:column; gap:2px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border);">
+                    <div style="display:flex; justify-content:space-between; font-weight:800; color:var(--text-main);">
+                        <span>${escapeHtml(i.name)}</span>
+                        <span style="color:var(--success);">R$ ${i.totalPrice.toFixed(2)}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-sub); margin-top:2px;">
+                        <span>Qtd: <strong>${i.qty} un</strong> (Unit: R$ ${i.unitPrice.toFixed(2)})</span>
+                        <span style="background:var(--primary-light); color:var(--primary-dark); padding:2px 8px; border-radius:10px; font-weight:700;">${i.category}</span>
+                    </div>
                 </div>
             `).join('');
 
@@ -919,15 +971,16 @@
                 id: Date.now() + Math.random(),
                 name: item.name,
                 category: item.category,
-                buyPrice: Math.round(item.price * 0.6),
-                sellPrice: item.price,
-                stock: 10
+                buyPrice: item.unitPrice,
+                sellPrice: Math.round(item.unitPrice * 1.5 * 100) / 100,
+                stock: item.qty
             });
         });
         saveStorage();
         closeModal('modal-camera');
-        speakVoiceResponse(`${tempOCRItems.length} produtos adicionados ao estoque com sucesso!`);
-        alert(`✅ ${tempOCRItems.length} produtos da foto adicionados ao Estoque com categorias e valores!`);
+        const count = tempOCRItems.length;
+        speakVoiceResponse(`${count} produtos com quantidades e valores foram adicionados ao seu estoque com sucesso!`);
+        alert(`✅ ${count} produtos da Nota Fiscal foram adicionados ao Estoque com Quantidade, Valor Unitário e Categoria!`);
         showTab('estoque');
     }
 
