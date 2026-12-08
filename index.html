@@ -323,6 +323,12 @@
 </head>
 <body>
 
+    <!-- TOAST NOTIFICATION DE 10 SEGUNDOS COM BOTÃO DESFAZER -->
+    <div id="undo-toast" style="display:none; position:fixed; bottom:24px; right:24px; background:#0f172a; color:#fff; padding:14px 20px; border-radius:16px; z-index:9999; box-shadow:0 15px 40px rgba(0,0,0,0.35); align-items:center; gap:16px; font-size:0.85rem; font-weight:600;">
+        <span id="toast-msg">Parcela marcada como paga.</span>
+        <button id="toast-undo-btn" onclick="undoLastPayment()" style="background:var(--primary); color:#fff; border:none; padding:6px 14px; border-radius:10px; font-weight:800; cursor:pointer;">Desfazer</button>
+    </div>
+
     <!-- INPUT DE CAMERA/GALERIA INVISÍVEL -->
     <input type="file" id="camera-file-input" accept="image/*" capture="environment" style="display:none;" onchange="processImageOCR(this)">
 
@@ -1475,15 +1481,39 @@
         if (storeData.clients.length === 0) {
             cBody.innerHTML = `<tr><td colspan="5" class="empty-state">Nenhum cliente cadastrado.</td></tr>`;
         } else {
-            cBody.innerHTML = storeData.clients.map(c => `
-                <tr>
-                    <td style="font-weight:700;">${escapeHtml(c.name)}</td>
-                    <td>${escapeHtml(c.phone || '-')}</td>
-                    <td>${escapeHtml(c.email || '-')}</td>
-                    <td style="color:${c.due > 0 ? 'var(--danger)' : 'var(--text-muted)'}; font-weight:700;">R$ ${c.due.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td>
-                    <td><button style="border:1px solid var(--border); background:none; padding:4px 8px; border-radius:6px; cursor:pointer;" onclick="showClientHistory(${Number(c.id)})">Ver Histórico</button></td>
-                </tr>
-            `).join('');
+            cBody.innerHTML = storeData.clients.map(c => {
+                if (c.due > 0 && (!c.installments || c.installments.length === 0)) {
+                    let part = Math.round((c.due / 3) * 100) / 100;
+                    c.installments = [
+                        { id: 1, number: "1/3", date: "15/11", amount: part, status: "pendente" },
+                        { id: 2, number: "2/3", date: "15/12", amount: part, status: "pendente" },
+                        { id: 3, number: "3/3", date: "15/01", amount: part, status: "pendente" }
+                    ];
+                }
+
+                let pendingInstHtml = `<span style="color:var(--success); font-weight:700;">Em dia</span>`;
+                if (c.installments && c.installments.length > 0) {
+                    const pendings = c.installments.filter(i => i.status === 'pendente');
+                    if (pendings.length > 0) {
+                        pendingInstHtml = pendings.map(i => `
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--bg-page); padding:4px 8px; border-radius:8px; margin-bottom:4px; border:1px solid var(--border);">
+                                <span style="font-size:0.75rem; font-weight:700; color:var(--text-main);">${escapeHtml(i.number)} · ${escapeHtml(i.date)} · R$ ${i.amount.toFixed(2)}</span>
+                                <button class="btn-add" style="padding:3px 10px; font-size:0.68rem; background:var(--success);" onclick="payInstallment(${Number(c.id)}, ${Number(i.id)})">Pago</button>
+                            </div>
+                        `).join('');
+                    }
+                }
+
+                return `
+                    <tr>
+                        <td style="font-weight:700;">${escapeHtml(c.name)}</td>
+                        <td>${escapeHtml(c.phone || '-')}</td>
+                        <td>${escapeHtml(c.email || '-')}</td>
+                        <td>${pendingInstHtml}</td>
+                        <td><button style="border:1px solid var(--border); background:none; padding:4px 8px; border-radius:6px; cursor:pointer;" onclick="showClientHistory(${Number(c.id)})">Ver Histórico</button></td>
+                    </tr>
+                `;
+            }).join('');
         }
 
         // RECEBER
@@ -1626,6 +1656,67 @@
             saveStorage();
             speakVoiceResponse(`Categoria alterada para ${newCat}!`);
         }
+    }
+
+    let lastPaidInstallmentState = null;
+    let toastTimeout = null;
+
+    function payInstallment(clientId, instId) {
+        const client = storeData.clients.find(c => Number(c.id) === Number(clientId));
+        if (!client || !client.installments) return;
+
+        const inst = client.installments.find(i => Number(i.id) === Number(instId));
+        if (!inst || inst.status !== 'pendente') return;
+
+        lastPaidInstallmentState = { clientId, instId };
+
+        inst.status = 'paga';
+        inst.paidDate = new Date().toLocaleDateString('pt-BR');
+
+        // Recalcula Saldo Devedor do cliente (soma apenas as pendentes)
+        client.due = client.installments.filter(i => i.status === 'pendente').reduce((acc, i) => acc + i.amount, 0);
+
+        saveStorage();
+        showUndoToast(`Parcela ${inst.number} (${inst.date} - R$ ${inst.amount.toFixed(2)}) marcada como paga.`);
+        speakVoiceResponse(`Parcela ${inst.number} marcada como paga.`);
+    }
+
+    function undoLastPayment() {
+        if (!lastPaidInstallmentState) return;
+        const { clientId, instId } = lastPaidInstallmentState;
+
+        const client = storeData.clients.find(c => Number(c.id) === Number(clientId));
+        if (!client || !client.installments) return;
+
+        const inst = client.installments.find(i => Number(i.id) === Number(instId));
+        if (inst) {
+            inst.status = 'pendente';
+            delete inst.paidDate;
+            client.due = client.installments.filter(i => i.status === 'pendente').reduce((acc, i) => acc + i.amount, 0);
+            saveStorage();
+            hideUndoToast();
+            speakVoiceResponse("Ação desfeita, parcela retornada para pendente.");
+        }
+        lastPaidInstallmentState = null;
+    }
+
+    function showUndoToast(msg) {
+        const toast = document.getElementById('undo-toast');
+        const msgEl = document.getElementById('toast-msg');
+        if (!toast || !msgEl) return;
+
+        msgEl.innerText = msg;
+        toast.style.display = 'flex';
+
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+            hideUndoToast();
+        }, 10000); // 10 segundos
+    }
+
+    function hideUndoToast() {
+        const toast = document.getElementById('undo-toast');
+        if (toast) toast.style.display = 'none';
     }
 
     function resetAllAppData() {
