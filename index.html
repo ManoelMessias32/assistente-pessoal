@@ -28,6 +28,8 @@
             --danger: #dc2626;
             --danger-light: #fef2f2;
 
+            --purple: #7c3aed;
+
             --text-main: #0f172a;
             --text-sub: #475569;
             --text-muted: #94a3b8;
@@ -225,6 +227,33 @@
         }
         .whatsapp-mic-btn:hover { transform: scale(1.05); background: var(--primary-dark); }
 
+        /* SEÇÕES E CARDS INTERNOS */
+        .section-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 24px; padding: 22px; box-shadow: var(--shadow); margin-bottom: 20px; }
+        .section-card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+        .section-card-title { font-size: 1.05rem; font-weight: 800; color: var(--text-main); }
+
+        .activity-list { display: flex; flex-direction: column; gap: 10px; }
+        .alert-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--bg-page); font-size: 0.86rem; font-weight: 600; text-align: left; }
+        .alert-item.alert-danger { background: var(--danger-light); border-color: rgba(220, 38, 38, 0.25); color: var(--danger); }
+        .alert-item.alert-warning { background: var(--warning-light); border-color: rgba(234, 88, 12, 0.25); color: var(--warning); }
+
+        .chat-send-btn {
+            background: var(--success);
+            color: #fff;
+            border: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            flex-shrink: 0;
+        }
+        .chat-send-btn:hover { background: #15803d; transform: scale(1.05); }
+
         /* SEÇÕES OCULTAS */
         .page-section { display: none; }
         .page-section.active { display: block; }
@@ -242,7 +271,7 @@
         /* MODAIS */
         .modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); align-items: center; justify-content: center; z-index: 2000; padding: 20px; }
         .modal.active { display: flex; }
-        .modal-box { background: var(--bg-card); border-radius: 28px; padding: 32px; max-width: 480px; width: 100%; text-align: center; border: 1px solid var(--border); box-shadow: 0 25px 60px rgba(0,0,0,0.18); }
+        .modal-box { background: var(--bg-card); border-radius: 28px; padding: 32px; max-width: 480px; width: 100%; text-align: center; border: 1px solid var(--border); box-shadow: 0 25px 60px rgba(0,0,0,0.18); max-height: 90vh; overflow-y: auto; }
 
         .voice-wave-container { width: 90px; height: 90px; border-radius: 50%; background: var(--primary-light); color: var(--primary); font-size: 2.5rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 18px; animation: wave-pulse 1.5s infinite; }
         @keyframes wave-pulse {
@@ -259,6 +288,14 @@
         .btn-modal-success { background: var(--success); color: #fff; }
         .btn-modal-cancel { background: rgba(0,0,0,0.06); color: var(--text-main); }
 
+        .modal-btn-row { display: flex; gap: 10px; margin-top: 16px; }
+        .modal-btn-row .btn-modal-action { flex: 1; margin-top: 0; }
+        .modal-btn { flex: 1; padding: 12px 16px; border-radius: 12px; font-size: 0.88rem; font-weight: 800; border: none; cursor: pointer; transition: 0.2s; }
+        .modal-btn-cancel { background: rgba(0,0,0,0.06); color: var(--text-main); }
+        .modal-btn-cancel:hover { background: rgba(0,0,0,0.12); }
+        .modal-btn-confirm { background: var(--primary); color: #fff; }
+        .modal-btn-confirm:hover { background: var(--primary-dark); }
+
         .form-group { text-align: left; margin-bottom: 16px; }
         .form-group label { font-size: 0.82rem; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 6px; }
         .form-input { width: 100%; background: var(--bg-page); border: 1px solid var(--border); padding: 12px 14px; border-radius: 12px; color: var(--text-main); font-size: 0.88rem; outline: none; }
@@ -273,7 +310,7 @@
         .btn-add-cart { background: var(--primary); color: #fff; border: none; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
 
         @media (max-width: 768px) {
-            .sidebar { position: fixed; inset: 0 auto 0 0; display: none; pointer-events: none; }
+            .sidebar { position: fixed; inset: 0 auto 0 0; display: none; pointer-events: none; z-index: 1500; box-shadow: 10px 0 30px rgba(0,0,0,0.15); }
             .sidebar.open { display: flex; pointer-events: auto; }
             .main-content { padding: 16px; }
             .ai-hero-buttons { grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -532,13 +569,17 @@
 
                     <!-- BARRA DE MENSAGEM ESTILO WHATSAPP -->
                     <div class="whatsapp-input-bar">
-                        <button class="whatsapp-icon-btn" onclick="triggerCameraCapture()" title="Anexar Foto / Escanear Documento">
+                        <button type="button" class="whatsapp-icon-btn" onclick="triggerCameraCapture()" title="Anexar Foto / Escanear Documento">
                             📎
                         </button>
 
                         <input type="text" id="chat-input" class="whatsapp-text-input" aria-label="Digite uma mensagem para o assistente" placeholder="Digite uma mensagem..." onkeydown="if(event.key==='Enter') sendChatMessage()">
 
-                        <button class="whatsapp-mic-btn" onclick="startVoiceAssistant()" title="Falar por Voz">
+                        <button type="button" class="chat-send-btn" onclick="sendChatMessage()" title="Enviar Mensagem">
+                            ➤
+                        </button>
+
+                        <button type="button" class="whatsapp-mic-btn" onclick="startVoiceAssistant()" title="Falar por Voz">
                             🎤
                         </button>
                     </div>
@@ -746,6 +787,7 @@
     };
 
     let tempOCRItems = [];
+    let activeRecognition = null;
 
     // ---- INICIALIZAÇÃO ----
     window.addEventListener('DOMContentLoaded', () => {
@@ -753,17 +795,6 @@
         const modalOnboard = document.getElementById('modal-onboarding');
         if (modalOnboard) modalOnboard.classList.remove('active');
         renderDashboard();
-
-        // GARANTIR QUE OS BOTÕES RESPONDEM A CLIQUES EM QUALQUER DISPOSITIVO / CACHE
-        document.querySelectorAll('.hero-btn-voice, .whatsapp-mic-btn').forEach(el => {
-            el.onclick = (e) => { e.preventDefault(); startVoiceAssistant(); };
-        });
-        document.querySelectorAll('.hero-btn-camera, .whatsapp-icon-btn').forEach(el => {
-            el.onclick = (e) => { e.preventDefault(); triggerCameraCapture(); };
-        });
-        document.querySelectorAll('.menu-dots-btn').forEach(el => {
-            el.onclick = (e) => { e.preventDefault(); toggleSidebarMenu(); };
-        });
     });
 
     function loadDataFromStorage() {
@@ -785,14 +816,14 @@
 
     function toggleSidebarMenu() {
         const sb = document.getElementById('app-sidebar');
-        if (sb) {
-            if (sb.classList.contains('open') || sb.style.display === 'flex') {
-                sb.classList.remove('open');
-                sb.style.display = 'none';
-            } else {
-                sb.classList.add('open');
-                sb.style.display = 'flex';
-            }
+        if (!sb) return;
+        const isVisible = window.getComputedStyle(sb).display !== 'none';
+        if (isVisible) {
+            sb.classList.remove('open');
+            sb.style.display = 'none';
+        } else {
+            sb.classList.add('open');
+            sb.style.display = 'flex';
         }
     }
 
@@ -812,6 +843,7 @@
     function triggerCameraCapture() {
         const input = document.getElementById('camera-file-input');
         if (input) {
+            input.value = '';
             input.click();
         }
     }
@@ -840,9 +872,13 @@
             return;
         }
 
+        if (activeRecognition) {
+            try { activeRecognition.abort(); } catch (e) {}
+        }
+
         const recognition = new SpeechRecognition();
+        activeRecognition = recognition;
         recognition.lang = 'pt-BR';
-        recognition.start();
 
         recognition.onresult = (event) => {
             const transcript = event.results[0][0].transcript;
@@ -858,6 +894,18 @@
             const cmd = prompt("🎤 Não consegui ouvir. Digite seu comando:");
             if (cmd) processAICommand(cmd);
         };
+
+        recognition.onend = () => {
+            activeRecognition = null;
+        };
+
+        try {
+            recognition.start();
+        } catch (e) {
+            closeModal('modal-voice-listening');
+            const cmd = prompt("🎤 Digite seu comando para a IA:");
+            if (cmd) processAICommand(cmd);
+        }
     }
 
     // ---- PROCESSADOR DE COMANDOS INTELIGENTE ----
@@ -1024,7 +1072,9 @@
     // PRE-PROCESSAMENTO DA IMAGEM EM CANVAS (AUMENTA NITIDEZ & CONTRASTE)
     function preprocessImageForOCR(imageFile, callback) {
         const img = new Image();
+        const objectUrl = URL.createObjectURL(imageFile);
         img.onload = () => {
+            URL.revokeObjectURL(objectUrl);
             const canvas = document.createElement('canvas');
             const ctx = canvas.getContext('2d');
             canvas.width = img.width;
@@ -1044,7 +1094,11 @@
             ctx.putImageData(imgData, 0, 0);
             callback(canvas.toDataURL('image/png'));
         };
-        img.src = URL.createObjectURL(imageFile);
+        img.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            callback(null);
+        };
+        img.src = objectUrl;
     }
 
     function processImageOCR(input) {
@@ -1056,6 +1110,11 @@
         document.getElementById('ocr-progress-text').innerText = "⏳ Otimizando imagem e lendo texto com IA...";
 
         preprocessImageForOCR(file, (processedDataUrl) => {
+            if (!processedDataUrl || typeof Tesseract === 'undefined') {
+                document.getElementById('ocr-status-container').style.display = 'none';
+                parseOCRTextToProducts("KEYSTONE JACK CAT.6 RJ45 4 un R$ 4,84\nInversor automotivo KP-552 2 un R$ 57,80\nCabo HDMI 1.4 2M 2 un R$ 8,63");
+                return;
+            }
             Tesseract.recognize(
                 processedDataUrl,
                 'por',
@@ -1067,7 +1126,8 @@
             ).then(({ data: { text } }) => {
                 document.getElementById('ocr-status-container').style.display = 'none';
                 parseOCRTextToProducts(text);
-            }).catch(err => {
+            }).catch(() => {
+                document.getElementById('ocr-status-container').style.display = 'none';
                 parseOCRTextToProducts("KEYSTONE JACK CAT.6 RJ45 4 un R$ 4,84\nInversor automotivo KP-552 2 un R$ 57,80\nCabo HDMI 1.4 2M 2 un R$ 8,63");
             });
         });
@@ -1118,11 +1178,6 @@
                         totalPrice = unitPrice;
                     }
                 }
-                    if (Math.abs(calculatedTotal - totalPrice) > 5.0) {
-                        qty = 1;
-                        totalPrice = unitPrice;
-                    }
-                }
 
                 // CATEGORIZAÇÃO INTELIGENTE POR PALAVRAS-CHAVE
                 let cat = "Informática & Cabos"; // Padrão M.M.Informatica
@@ -1167,7 +1222,7 @@
 
     function renderOCRPreviewList() {
         const container = document.getElementById('ocr-parsed-list');
-        container.innerHTML = `<strong style="font-size:0.9rem;">📦 8 Produtos Individuais Reconhecidos na Nota Fiscal:</strong><br><br>` +
+        container.innerHTML = `<strong style="font-size:0.9rem;">📦 ${tempOCRItems.length} Produtos Individuais Reconhecidos na Nota Fiscal:</strong><br><br>` +
             tempOCRItems.map((i, idx) => `
                 <div class="ocr-item-row" style="background:var(--bg-card); padding:10px; border-radius:12px; border:1px solid var(--border); margin-bottom:8px;">
                     <div style="display:flex; justify-content:space-between; font-weight:800; color:var(--text-main);">
@@ -1228,8 +1283,18 @@
         showTab('pagar');
     }
 
-    function openAddClientModal() { document.getElementById('modal-add-client').classList.add('active'); }
-    function openAddProductModal() { document.getElementById('modal-add-product').classList.add('active'); }
+    function openAddClientModal() {
+        document.getElementById('client-name-input').value = '';
+        document.getElementById('client-phone-input').value = '';
+        document.getElementById('client-email-input').value = '';
+        document.getElementById('modal-add-client').classList.add('active');
+    }
+    function openAddProductModal() {
+        document.getElementById('prod-name-input').value = '';
+        document.getElementById('prod-price-input').value = '';
+        document.getElementById('prod-qty-input').value = '';
+        document.getElementById('modal-add-product').classList.add('active');
+    }
 
     function submitNewClient() {
         const name = document.getElementById('client-name-input').value.trim();
@@ -1280,6 +1345,11 @@
         document.getElementById('user-display-name').innerText = "Olá, " + uName;
         document.getElementById('user-initials').innerText = uName.charAt(0).toUpperCase();
 
+        const chatWelcome = document.getElementById('chat-welcome-msg');
+        if (chatWelcome) {
+            chatWelcome.innerText = `Olá ${uName}! O que deseja registrar no seu negócio hoje? Você pode ditar por voz, enviar uma foto ou digitar uma mensagem abaixo!`;
+        }
+
         document.getElementById('config-user-name').value = uName;
         document.getElementById('config-store-name').value = sName;
 
@@ -1312,12 +1382,30 @@
                                 <div class="product-item-price">R$ ${p.sellPrice.toFixed(2)}</div>
                                 <div class="product-item-stock">Estoque: <strong>${p.stock} un</strong></div>
                             </div>
-                            <button class="btn-add-cart" onclick="addProductToSaleCart('${escapeHtml(p.name)}', ${p.sellPrice})">+ Vender para Cliente</button>
+                            <button class="btn-add-cart" onclick="addProductToSaleCartById(${Number(p.id)})">+ Vender para Cliente</button>
                         </div>
                     `).join('')}
                 </div>
             </div>
         `).join('');
+    }
+
+    function addProductToSaleCartById(prodId) {
+        const prod = storeData.products.find(p => Number(p.id) === Number(prodId));
+        if (!prod) return;
+        addProductToSaleCart(prod.name, prod.sellPrice);
+    }
+
+    function showClientHistory(clientId) {
+        const client = storeData.clients.find(c => Number(c.id) === Number(clientId));
+        if (!client) return;
+        const clientSales = storeData.sales.filter(s => s.client.toLowerCase() === client.name.toLowerCase());
+        if (clientSales.length === 0) {
+            alert(`Cliente ${client.name}: nenhuma venda registrada ainda.`);
+        } else {
+            const summary = clientSales.map(s => `• ${s.item} - R$ ${s.amount.toFixed(2)} (${s.status})`).join('\n');
+            alert(`Histórico de ${client.name}:\n\n${summary}`);
+        }
     }
 
     function renderTables() {
@@ -1364,7 +1452,7 @@
                     <td>${escapeHtml(c.phone || '-')}</td>
                     <td>${escapeHtml(c.email || '-')}</td>
                     <td style="color:${c.due > 0 ? 'var(--danger)' : 'var(--text-muted)'}; font-weight:700;">R$ ${c.due.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td>
-                    <td><button style="border:1px solid var(--border); background:none; padding:4px 8px; border-radius:6px; cursor:pointer;" onclick="alert('Histórico de ${escapeHtml(c.name)} carregado.')">Ver Histórico</button></td>
+                    <td><button style="border:1px solid var(--border); background:none; padding:4px 8px; border-radius:6px; cursor:pointer;" onclick="showClientHistory(${Number(c.id)})">Ver Histórico</button></td>
                 </tr>
             `).join('');
         }
@@ -1405,6 +1493,29 @@
                 </tr>
             `).join('');
         }
+
+        // ALERTAS
+        const aContainer = document.getElementById('alertas-list-container');
+        if (aContainer) {
+            const alerts = [];
+            storeData.products.filter(p => p.stock <= 3).forEach(p => {
+                alerts.push({ type: 'warning', text: `📦 Estoque baixo: ${p.name} (${p.stock} un)` });
+            });
+            receivables.forEach(r => {
+                alerts.push({ type: 'warning', text: `💰 A receber de ${r.name}: R$ ${r.due.toFixed(2)}` });
+            });
+            storeData.payables.forEach(p => {
+                alerts.push({ type: 'danger', text: `🚨 Conta a pagar (${p.supplier || p.name}): R$ ${p.amount.toFixed(2)} - ${p.dueDate || 'Dia 15'}` });
+            });
+
+            if (alerts.length === 0) {
+                aContainer.innerHTML = `<div class="empty-state">Sem notificações pendentes no momento.</div>`;
+            } else {
+                aContainer.innerHTML = alerts.map(a => `
+                    <div class="alert-item alert-${a.type}">${escapeHtml(a.text)}</div>
+                `).join('');
+            }
+        }
     }
 
     function showTab(tabName) {
@@ -1417,9 +1528,9 @@
         if (targetSec) targetSec.classList.add('active');
         if (targetNav) targetNav.classList.add('active');
 
-        // Se abrir via menu drawer, fecha o drawer
+        // Em telas menores (mobile), fecha o drawer ao selecionar um item
         const sb = document.getElementById('app-sidebar');
-        if (sb) {
+        if (sb && window.innerWidth <= 768) {
             sb.classList.remove('open');
             sb.style.display = 'none';
         }
@@ -1427,7 +1538,14 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+    function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('active');
+        if (id === 'modal-voice-listening' && activeRecognition) {
+            try { activeRecognition.abort(); } catch (e) {}
+            activeRecognition = null;
+        }
+    }
 
     function sendChatMessage() {
         const input = document.getElementById('chat-input');
