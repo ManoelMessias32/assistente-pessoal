@@ -475,9 +475,13 @@
         <!-- CONTEÚDO CENTRAL -->
         <main class="main-content">
 
-            <!-- NOVO HEADER BAR (OLÁ MANOEL + SININHO + TRES PONTOS TODOS JUNTOS) -->
+            <!-- HEADER BAR: TRÊS PONTOS + OLÁ MANOEL + SININHO NA ESQUERDA -->
             <header class="header-bar-clean">
                 <div class="header-left-user">
+                    <button class="menu-dots-btn" onclick="toggleSidebarMenu()" title="Menu de Opções">
+                        ⋮
+                    </button>
+
                     <div class="user-dropdown-clean" onclick="showTab('config')">
                         <div class="user-avatar" id="user-initials">M</div>
                         <span class="user-name-label" id="user-display-name">Olá, Manoel</span>
@@ -485,10 +489,6 @@
 
                     <button class="icon-badge-btn" onclick="showTab('alertas')" title="Alertas">
                         🔔
-                    </button>
-
-                    <button class="menu-dots-btn" onclick="toggleSidebarMenu()" title="Menu de Opções">
-                        ⋮
                     </button>
                 </div>
             </header>
