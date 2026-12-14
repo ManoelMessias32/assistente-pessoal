@@ -111,8 +111,10 @@ Para ligar (uma vez só):
    mas só no modo local (leitor e voz do aparelho).
 
 Opcionais, também como variáveis na Vercel, se o Google mudar os nomes
-dos modelos: `GEMINI_MODEL` (padrão `gemini-2.5-flash`) e
-`GEMINI_TTS_MODEL` (padrão `gemini-2.5-flash-preview-tts`).
+dos modelos: `GEMINI_MODEL` (leitura da nota; sem ela, o app tenta os
+modelos flash atuais e, se todos forem recusados, descobre sozinho os
+modelos que a sua chave pode usar) e `GEMINI_TTS_MODEL` (voz; padrão
+`gemini-2.5-flash-preview-tts`).
 
 Cuidados:
 
@@ -144,9 +146,12 @@ agora diz o **motivo**. Os mais comuns:
   e faça Redeploy. Nunca cole a chave no código ou em chat.
 - **Sem permissão** — a chave é de um projeto sem acesso ao Gemini.
   Use a chave do projeto criado no Google AI Studio.
-- **Modelo não encontrado** — o Google mudou o nome do modelo. O app
-  tenta automaticamente modelos alternativos; se ainda falhar, ajuste
-  `GEMINI_MODEL` / `GEMINI_TTS_MODEL` na Vercel e faça Redeploy.
+- **Modelo não encontrado** — o Google mudou o nome do modelo. Na
+  leitura da nota, o app tenta modelos alternativos e, se nenhum for
+  aceito, pergunta ao Google quais modelos a sua chave pode usar e
+  tenta os flash disponíveis. Se ainda falhar, o aviso lista os
+  modelos tentados; ajuste `GEMINI_MODEL` / `GEMINI_TTS_MODEL` na
+  Vercel e faça Redeploy.
 - **Limite gratuito atingido** — a quota grátis do dia/minuto acabou.
   Espere um pouco; enquanto isso o app usa o leitor e a voz do
   aparelho.

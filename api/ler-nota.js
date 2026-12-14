@@ -2,7 +2,7 @@
 // separados para a prévia editável do app. Roda só no servidor (Vercel);
 // a chave vem da variável de ambiente GEMINI_API_KEY, nunca do código.
 const {
-  sendJson, sendError, readJsonBody, guardRequest, callGeminiWithFallback, noteModels, sendGeminiError
+  sendJson, sendError, readJsonBody, guardRequest, callGeminiNoteWithDiscovery, noteModels, sendGeminiError
 } = require('./_gemini');
 
 const MAX_BODY_BYTES = 4 * 1024 * 1024; // teto da Vercel é ~4,5 MB
@@ -157,8 +157,11 @@ async function handler(req, res) {
 
   let geminiResponse;
   let modelUsed = null;
+  let modelDiscovered = false;
   try {
-    const call = await callGeminiWithFallback(noteModels(), {
+    // Candidatos fixos primeiro; se todos forem recusados como modelo
+    // inválido, o servidor descobre os modelos que a chave enxerga.
+    const call = await callGeminiNoteWithDiscovery(noteModels(), {
       contents: [{
         parts: [
           { text: PROMPT },
@@ -173,6 +176,7 @@ async function handler(req, res) {
     });
     geminiResponse = call.result;
     modelUsed = call.model;
+    modelDiscovered = Boolean(call.discovered);
   } catch (e) {
     return sendGeminiError(res, e);
   }
@@ -187,7 +191,9 @@ async function handler(req, res) {
 
   const items = sanitizeItems(parsed && parsed.items);
   const totalGeral = round2(items.reduce((acc, item) => acc + item.totalPrice, 0));
-  return sendJson(res, 200, { items, totalGeral, source: 'gemini', modeloUsado: modelUsed });
+  return sendJson(res, 200, {
+    items, totalGeral, source: 'gemini', modeloUsado: modelUsed, modeloDescoberto: modelDiscovered
+  });
 }
 
 module.exports = handler;

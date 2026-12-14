@@ -3,7 +3,18 @@
 // A chave do Gemini NUNCA fica no código: ela é lida de process.env
 // (variável de ambiente GEMINI_API_KEY configurada no painel da Vercel).
 
-const NOTE_MODEL_FALLBACKS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+// Nomes atuais primeiro: em dez/2026 os antigos (2.5/2.0/1.5-flash) já
+// foram recusados como modelo inválido na conta do Manoel. Se mesmo assim
+// todos falharem, a descoberta automática (abaixo) pergunta ao Google
+// quais modelos a chave enxerga, em vez de depender só desta lista.
+const NOTE_MODEL_FALLBACKS = [
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3-flash-preview',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash'
+];
 const VOICE_MODEL_FALLBACKS = [
   'gemini-2.5-flash-preview-tts',
   'gemini-2.5-flash-tts',
@@ -268,14 +279,16 @@ async function callGemini(model, payload) {
 // Tenta os modelos em ordem, avançando SOMENTE em erro de modelo
 // (nome inválido/não encontrado). Chave recusada, sem permissão, quota e
 // rede param na hora: trocar de modelo não resolveria e só gastaria quota.
-async function callGeminiWithFallback(models, payload) {
-  const tried = [];
+// `tried` é compartilhado para o erro final listar TODOS os modelos
+// tentados, incluindo os de uma rodada anterior (descoberta automática).
+async function tryModels(models, payload, tried) {
   let lastError = null;
   for (const model of models) {
+    if (tried.includes(model)) continue;
     tried.push(model);
     try {
       const result = await callGemini(model, payload);
-      return { result, model, modelsTried: tried };
+      return { result, model, modelsTried: tried.slice() };
     } catch (e) {
       lastError = e;
       e.modelsTried = tried.slice();
@@ -288,9 +301,187 @@ async function callGeminiWithFallback(models, payload) {
   }
   const err = new Error('modelo-invalido');
   err.code = 'modelo_invalido';
+  err.isModelError = true;
   err.status = 502;
+  err.modelsTried = tried.slice();
   err.userMessage = 'Nenhum modelo do Gemini está configurado.';
   throw err;
+}
+
+async function callGeminiWithFallback(models, payload) {
+  return tryModels(models, payload, []);
+}
+
+// ---- Descoberta automática de modelo (só para leitura da nota) ----
+// Os nomes de modelo do Gemini mudam com o tempo e variam por conta/plano.
+// Quando todos os candidatos fixos são recusados como modelo inválido,
+// perguntamos ao Google quais modelos ESTA chave pode usar e tentamos os
+// flash disponíveis. A voz não usa isto: ela já funciona e fica intacta.
+const DISCOVERY_EXCLUDE = /(tts|image|imagen|veo|live|audio|embedding|embed|aqa|robotics|computer-use|deep-research)/i;
+const MAX_DISCOVERED_TRIES = 4;
+
+// Modelo descoberto que já funcionou nesta instância da função: nas
+// próximas leituras ele é tentado logo no início, sem repetir as recusas.
+let discoveredNoteModelCache = null;
+
+function modelVersion(name) {
+  const match = /gemini-(\d+(?:\.\d+)?)/.exec(name);
+  return match ? parseFloat(match[1]) : 0;
+}
+
+// Ordena candidatos descobertos: flash comum antes de flash-lite, flash
+// antes de outros (pro etc.), versão mais nova primeiro, estável antes
+// de preview na mesma versão.
+function rankDiscoveredModels(names) {
+  function category(name) {
+    if (/flash/.test(name) && !/flash-lite/.test(name)) return 0;
+    if (/flash-lite/.test(name)) return 1;
+    return 2;
+  }
+  return names.slice().sort((a, b) => {
+    if (category(a) !== category(b)) return category(a) - category(b);
+    if (modelVersion(a) !== modelVersion(b)) return modelVersion(b) - modelVersion(a);
+    const previewA = /preview|exp/.test(a) ? 1 : 0;
+    const previewB = /preview|exp/.test(b) ? 1 : 0;
+    if (previewA !== previewB) return previewA - previewB;
+    return a.localeCompare(b);
+  });
+}
+
+// Lista os modelos que a chave enxerga e filtra os utilizáveis para ler
+// nota: Gemini com generateContent, sem tts/imagem/áudio/embedding etc.
+// Retorna { models, found } — found é quantos utilizáveis existem (antes
+// de cortar nos que já foram tentados e no limite de tentativas).
+async function discoverNoteModels(alreadyTried) {
+  const usable = [];
+  let pageToken = '';
+  for (let page = 0; page < 3; page++) {
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=200'
+      + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
+    let response;
+    try {
+      response = await fetch(url, {
+        method: 'GET',
+        headers: { 'x-goog-api-key': getGeminiApiKey() }
+      });
+    } catch (e) {
+      const err = new Error('rede-indisponivel');
+      err.code = 'rede_indisponivel';
+      err.status = 502;
+      err.userMessage = 'Não consegui falar com o Gemini agora (rede indisponível ou tempo esgotado).';
+      throw err;
+    }
+    if (!response.ok) {
+      let signals = { message: '', status: '', reasons: '' };
+      try {
+        signals = upstreamErrorSignals(await response.json());
+      } catch (e) { /* corpo não-JSON: classifica só pelo status HTTP */ }
+      throw classifyGeminiError(response.status, null, signals);
+    }
+    let data;
+    try {
+      data = await response.json();
+    } catch (e) {
+      const err = new Error('resposta-invalida');
+      err.code = 'resposta_invalida';
+      err.status = 502;
+      err.userMessage = 'O Gemini respondeu algo que não consegui entender.';
+      throw err;
+    }
+    const models = Array.isArray(data && data.models) ? data.models : [];
+    for (const entry of models) {
+      const rawName = String((entry && entry.name) || '');
+      const name = rawName.replace(/^models\//, '').trim();
+      if (!name.startsWith('gemini-')) continue;
+      if (DISCOVERY_EXCLUDE.test(name)) continue;
+      const methods = (entry && (entry.supportedGenerationMethods
+        || entry.supported_generation_methods)) || [];
+      if (!Array.isArray(methods) || !methods.includes('generateContent')) continue;
+      if (!usable.includes(name)) usable.push(name);
+    }
+    pageToken = String((data && data.nextPageToken) || '');
+    if (!pageToken) break;
+  }
+  const ranked = rankDiscoveredModels(usable);
+  return {
+    found: ranked.length,
+    models: ranked.filter(name => !alreadyTried.includes(name)).slice(0, MAX_DISCOVERED_TRIES)
+  };
+}
+
+// Leitura da nota: candidatos fixos primeiro; se TODOS forem recusados
+// como modelo inválido, descobre modelos da chave e tenta até 4 deles.
+// Chave recusada/sem permissão/quota/rede nunca disparam descoberta.
+async function callGeminiNoteWithDiscovery(models, payload) {
+  const tried = [];
+  // Modelo descoberto que já deu certo nesta instância entra logo depois
+  // do modelo configurado por env (se houver), antes dos fixos antigos.
+  const ordered = models.slice();
+  if (discoveredNoteModelCache && !ordered.includes(discoveredNoteModelCache)) {
+    const insertAt = process.env.GEMINI_MODEL && ordered.length ? 1 : 0;
+    ordered.splice(insertAt, 0, discoveredNoteModelCache);
+  }
+
+  let fixedError;
+  try {
+    const call = await tryModels(ordered, payload, tried);
+    call.discovered = call.model === discoveredNoteModelCache;
+    return call;
+  } catch (e) {
+    if (!e.isModelError) throw e;
+    fixedError = e;
+    if (discoveredNoteModelCache && tried.includes(discoveredNoteModelCache)) {
+      discoveredNoteModelCache = null; // parou de funcionar: esquece
+    }
+  }
+
+  let discovery;
+  try {
+    discovery = await discoverNoteModels(tried);
+  } catch (discoveryError) {
+    // A descoberta em si falhou (ex.: chave recusada ao listar): o erro
+    // final continua sendo o de modelo, mas registra o que houve.
+    fixedError.modelsTried = tried.slice();
+    fixedError.discovery = {
+      tentada: true,
+      modelosUtilizaveis: 0,
+      erro: discoveryError.code || 'gemini_erro'
+    };
+    fixedError.userMessage = 'Nenhum modelo de leitura foi aceito pelo Google e a '
+      + 'busca automática de modelos também falhou (' + fixedError.discovery.erro + '). '
+      + 'Modelos tentados: ' + tried.join(', ') + '.';
+    throw fixedError;
+  }
+
+  if (!discovery.models.length) {
+    fixedError.modelsTried = tried.slice();
+    fixedError.discovery = { tentada: true, modelosUtilizaveis: discovery.found };
+    fixedError.userMessage = discovery.found
+      ? 'Nenhum modelo de leitura foi aceito pelo Google. A busca automática achou '
+        + discovery.found + ' modelo(s) utilizável(is), mas todos já tinham sido tentados. '
+        + 'Modelos tentados: ' + tried.join(', ') + '.'
+      : 'Nenhum modelo de leitura foi aceito pelo Google e a busca automática não '
+        + 'encontrou nenhum modelo utilizável para esta chave. '
+        + 'Modelos tentados: ' + tried.join(', ') + '.';
+    throw fixedError;
+  }
+
+  try {
+    const call = await tryModels(discovery.models, payload, tried);
+    discoveredNoteModelCache = call.model;
+    call.discovered = true;
+    call.discovery = { tentada: true, modelosUtilizaveis: discovery.found };
+    return call;
+  } catch (e) {
+    e.modelsTried = tried.slice();
+    e.discovery = { tentada: true, modelosUtilizaveis: discovery.found };
+    if (e.isModelError) {
+      e.userMessage = 'Nenhum modelo de leitura foi aceito pelo Google, nem os '
+        + discovery.models.length + ' encontrado(s) pela busca automática. '
+        + 'Modelos tentados: ' + tried.join(', ') + '.';
+    }
+    throw e;
+  }
 }
 
 function sendGeminiError(res, err) {
@@ -303,6 +494,8 @@ function sendGeminiError(res, err) {
   if (Array.isArray(err.modelsTried) && err.modelsTried.length) {
     payload.modelosTentados = err.modelsTried;
   }
+  // Se a descoberta automática rodou, diz se achou modelo utilizável.
+  if (err.discovery) payload.descoberta = err.discovery;
   return sendJson(res, err.status || 502, payload);
 }
 
@@ -316,10 +509,14 @@ module.exports = {
   guardRequest,
   callGemini,
   callGeminiWithFallback,
+  callGeminiNoteWithDiscovery,
+  discoverNoteModels,
+  rankDiscoveredModels,
   noteModels,
   voiceModels,
   classifyGeminiError,
   looksLikeModelError,
   sendGeminiError,
-  _rateLimitBuckets: rateLimitBuckets
+  _rateLimitBuckets: rateLimitBuckets,
+  _resetDiscoveredNoteModelCache: () => { discoveredNoteModelCache = null; }
 };
