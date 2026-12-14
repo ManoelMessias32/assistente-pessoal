@@ -35,6 +35,26 @@ Por isso, use o backup: em **Configurações**, **Exportar backup
 isso antes de trocar de celular ou limpar os dados do navegador,
 porque limpar o navegador apaga os dados do app.
 
+## Escanear nota ou documento
+
+Toque em **Escanear / Foto** e fotografe a nota. A foto pode estar
+**de lado**: o app tenta ler girando a imagem em outras posições e
+melhorando o contraste, tudo no próprio aparelho (OCR local, sem
+LLM e sem enviar a foto para a nuvem).
+
+Quando reconhece, ele mostra os itens separados por quantidade,
+valor unitário e total, com o total geral. **Confira antes de
+confirmar**: dá para corrigir quantidade e preço de cada item ou
+remover um item errado na prévia. Só depois de confirmar é que os
+itens entram no estoque ou em contas a pagar. Se não reconhecer
+itens com preço, nada é criado — e dá para abrir **Ver texto lido
+na foto** para entender o que foi lido.
+
+Foto muito torta, escura, com reflexo ou texto cortado pode falhar.
+Nesse caso, tente outra foto com boa luz e a nota inteira visível.
+Como o app pode tentar mais de uma posição, a leitura pode demorar
+alguns segundos, principalmente em celular mais fraco.
+
 ## Voz e conversa
 
 Em **Configurações → Voz do assistente** você pode:

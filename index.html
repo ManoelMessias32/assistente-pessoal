@@ -463,7 +463,7 @@
     <div id="modal-camera" class="modal">
         <div class="modal-box">
             <h3>📷 Escanear Documento ou Produto</h3>
-            <p style="font-size:0.8rem; color:var(--text-sub); margin-top:4px;">Resultado do escaneamento do documento/nota fiscal:</p>
+            <p style="font-size:0.8rem; color:var(--text-sub); margin-top:4px;">Foto da nota — pode estar de lado, eu tento girar e ler os itens.</p>
 
             <div id="ocr-status-container" style="display:none; margin:16px 0;">
                 <div style="font-size:0.85rem; font-weight:700; color:var(--primary);" id="ocr-progress-text">⏳ IA lendo o texto da imagem...</div>
@@ -883,6 +883,8 @@
     window.submitNewProduct = submitNewProduct;
     window.confirmOCRToStock = confirmOCRToStock;
     window.confirmOCRToPayables = confirmOCRToPayables;
+    window.updateOCRItemField = updateOCRItemField;
+    window.removeOCRItem = removeOCRItem;
     window.resetAllAppData = resetAllAppData;
     window.installApp = installApp;
     window.exportDataBackup = exportDataBackup;
@@ -1699,176 +1701,555 @@
 
     function openCameraScanner() {
         document.getElementById('modal-camera').classList.add('active');
-        document.getElementById('ocr-status-container').style.display = 'none';
+        const statusContainer = document.getElementById('ocr-status-container');
+        statusContainer.style.display = 'none';
+        statusContainer.querySelectorAll('details').forEach(d => d.remove());
         document.getElementById('ocr-result-card').style.display = 'none';
     }
 
-    // PRE-PROCESSAMENTO DA IMAGEM EM CANVAS (AUMENTA NITIDEZ & CONTRASTE)
-    function preprocessImageForOCR(imageFile, callback) {
-        const img = new Image();
-        const objectUrl = URL.createObjectURL(imageFile);
-        img.onload = () => {
-            URL.revokeObjectURL(objectUrl);
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
-            canvas.width = img.width;
-            canvas.height = img.height;
-            ctx.drawImage(img, 0, 0);
+    // ---- OCR LOCAL (Tesseract.js): rotação automática + variantes de imagem ----
+    // Sem LLM/nuvem: tudo roda no aparelho. Se não reconhecer itens com
+    // preço, nada é criado — a prévia sempre pede confirmação antes de salvar.
+    let lastOCRRawText = '';
 
-            // Binarização e Contraste
-            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const data = imgData.data;
-            for (let i = 0; i < data.length; i += 4) {
-                let avg = (data[i] + data[i + 1] + data[i + 2]) / 3;
-                let v = avg > 140 ? 255 : 0;
-                data[i] = v;
-                data[i + 1] = v;
-                data[i + 2] = v;
-            }
-            ctx.putImageData(imgData, 0, 0);
-            callback(canvas.toDataURL('image/png'));
-        };
-        img.onerror = () => {
-            URL.revokeObjectURL(objectUrl);
-            callback(null);
-        };
-        img.src = objectUrl;
-    }
-
-    function showOCRError(message) {
-        tempOCRItems = [];
+    function setOCRProgress(message) {
         const statusContainer = document.getElementById('ocr-status-container');
         const progressText = document.getElementById('ocr-progress-text');
-        const resultCard = document.getElementById('ocr-result-card');
         if (statusContainer) statusContainer.style.display = 'block';
         if (progressText) progressText.innerText = message;
-        if (resultCard) resultCard.style.display = 'none';
     }
 
-    function processImageOCR(input) {
+    function loadImageFromFile(file) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            const objectUrl = URL.createObjectURL(file);
+            img.onload = () => { URL.revokeObjectURL(objectUrl); resolve(img); };
+            img.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error('image-load')); };
+            img.src = objectUrl;
+        });
+    }
+
+    // Desenha a foto girada (0/90/180/270) já num tamanho bom para OCR:
+    // nem gigante (lento) nem pequena (texto some).
+    function drawRotatedCanvas(img, rotationDeg) {
+        const srcW = img.naturalWidth || img.width;
+        const srcH = img.naturalHeight || img.height;
+        const longest = Math.max(srcW, srcH);
+        let scale = 1;
+        if (longest > 2200) scale = 2200 / longest;
+        else if (longest < 1400) scale = Math.min(2, 1400 / longest);
+        const w = Math.max(1, Math.round(srcW * scale));
+        const h = Math.max(1, Math.round(srcH * scale));
+        const swap = rotationDeg === 90 || rotationDeg === 270;
+        const canvas = document.createElement('canvas');
+        canvas.width = swap ? h : w;
+        canvas.height = swap ? w : h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(rotationDeg * Math.PI / 180);
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+        ctx.restore();
+        return canvas;
+    }
+
+    // Variante 1: escala de cinza com contraste esticado (percentis 2%-98%).
+    function applyGrayscaleContrast(canvas) {
+        const ctx = canvas.getContext('2d');
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imgData.data;
+        const hist = new Array(256).fill(0);
+        const gray = new Uint8ClampedArray(canvas.width * canvas.height);
+        for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+            const g = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+            gray[p] = g;
+            hist[g]++;
+        }
+        const total = gray.length;
+        let low = 0, high = 255, acc = 0;
+        for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= total * 0.02) { low = v; break; } }
+        acc = 0;
+        for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= total * 0.02) { high = v; break; } }
+        if (high - low < 40) { low = 0; high = 255; }
+        const range = high - low;
+        for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+            let v = Math.round((gray[p] - low) * 255 / range);
+            v = v < 0 ? 0 : (v > 255 ? 255 : v);
+            data[i] = v; data[i + 1] = v; data[i + 2] = v; data[i + 3] = 255;
+        }
+        ctx.putImageData(imgData, 0, 0);
+        return canvas;
+    }
+
+    // Variante 2: binarização adaptativa (média local via imagem integral),
+    // melhor para foto com sombra/reflexo desigual.
+    function applyAdaptiveBinarize(canvas) {
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width, H = canvas.height;
+        const imgData = ctx.getImageData(0, 0, W, H);
+        const data = imgData.data;
+        const gray = new Float64Array(W * H);
+        for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+            gray[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        }
+        const integral = new Float64Array((W + 1) * (H + 1));
+        for (let y = 0; y < H; y++) {
+            let rowSum = 0;
+            for (let x = 0; x < W; x++) {
+                rowSum += gray[y * W + x];
+                integral[(y + 1) * (W + 1) + (x + 1)] = integral[y * (W + 1) + (x + 1)] + rowSum;
+            }
+        }
+        const radius = Math.max(12, Math.round(Math.min(W, H) / 40));
+        const offset = 12;
+        for (let y = 0; y < H; y++) {
+            const y1 = Math.max(0, y - radius), y2 = Math.min(H - 1, y + radius);
+            for (let x = 0; x < W; x++) {
+                const x1 = Math.max(0, x - radius), x2 = Math.min(W - 1, x + radius);
+                const count = (x2 - x1 + 1) * (y2 - y1 + 1);
+                const sum = integral[(y2 + 1) * (W + 1) + (x2 + 1)]
+                    - integral[y1 * (W + 1) + (x2 + 1)]
+                    - integral[(y2 + 1) * (W + 1) + x1]
+                    + integral[y1 * (W + 1) + x1];
+                const mean = sum / count;
+                const v = gray[y * W + x] < mean - offset ? 0 : 255;
+                const i = (y * W + x) * 4;
+                data[i] = v; data[i + 1] = v; data[i + 2] = v; data[i + 3] = 255;
+            }
+        }
+        ctx.putImageData(imgData, 0, 0);
+        return canvas;
+    }
+
+    function makeOCRCanvas(img, rotationDeg, variant) {
+        const canvas = drawRotatedCanvas(img, rotationDeg);
+        return variant === 'binarized' ? applyAdaptiveBinarize(canvas) : applyGrayscaleContrast(canvas);
+    }
+
+    // ---- Parser de nota fiscal / DANFE ----
+    function stripAccentsLower(text) {
+        return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+
+    // Valores: "4,8400", "19,36", "19, 36", "1.234,56", "57.80" e erros
+    // comuns de OCR (O no lugar de 0, l/I no lugar de 1) dentro do número.
+    function extractMoneyValues(text) {
+        const results = [];
+        const re = /(?:R\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)\s*,\s*([0-9OIl]{2,4})\b|(?:R\$\s*)(\d+)\s*,\s*([0-9OIl]{2,4})\b|\b(\d+)\.(\d{2})\b(?!\d)/g;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+            let intPart, fracPart;
+            if (m[1] !== undefined) { intPart = m[1].replace(/\./g, ''); fracPart = m[2]; }
+            else if (m[3] !== undefined) { intPart = m[3]; fracPart = m[4]; }
+            else { intPart = m[5]; fracPart = m[6]; }
+            fracPart = fracPart.replace(/[Oo]/g, '0').replace(/[Il]/g, '1');
+            const value = parseFloat(intPart + '.' + fracPart);
+            if (!isNaN(value) && value > 0 && value < 1000000) {
+                results.push({ value, raw: m[0], index: m.index, end: m.index + m[0].length });
+            }
+        }
+        return results;
+    }
+
+    const OCR_HEADER_WORDS = [
+        'descricao do produto', 'descricao', 'quantidade', 'qtd', 'valor unit', 'vlr unit',
+        'valor total', 'vlr total', 'base de calculo', 'valor do icms', 'valor do ipi',
+        'frete', 'desconto', 'outras despesas', 'total da nota', 'total dos produtos',
+        'danfe', 'nota fiscal', 'emitente', 'destinatario', 'endereco', 'cnpj', 'cpf',
+        'transportador', 'municipio', 'natureza da operacao', 'chave de acesso',
+        'dados do produto', 'calculo do imposto', 'informacoes complementares'
+    ];
+
+    function isOCRHeaderLine(line) {
+        const norm = stripAccentsLower(line);
+        if (norm.includes('descricao do produto') || norm.includes('dados do produto')) return true;
+        const headerTokens = ['ncm', 'cfop', 'cst', 'vlr', 'unid', 'qtd'].filter(t => new RegExp('\\b' + t + '\\b').test(norm)).length;
+        if (headerTokens >= 2) return true;
+        if (/^\s*(codigo|ncm|cfop|cst|unid|unidade|qtd|quantidade)\b/.test(norm)) return true;
+        // Linha de cabeçalho/total: tem palavra de cabeçalho e quase nenhuma
+        // descrição de produto (poucas palavras além das do cabeçalho).
+        const hit = OCR_HEADER_WORDS.some(w => norm.includes(w));
+        if (!hit) return false;
+        const words = norm.replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(w => w.length > 2);
+        return words.length <= 7;
+    }
+
+    function cleanOCRProductName(text) {
+        let name = String(text || '');
+        // Remove valores monetários, NCM (8 dígitos), CST/CFOP e códigos soltos.
+        name = name.replace(/(?:R\$\s*)?\d{1,3}(?:\.\d{3})+\s*,\s*[0-9OIl]{2,4}\b/g, ' ');
+        name = name.replace(/(?:R\$\s*)?\d+\s*,\s*[0-9OIl]{2,4}\b/g, ' ');
+        name = name.replace(/\b\d{8}\b/g, ' ');
+        name = name.replace(/\b(260|5405|5403|5102|6102|5101|6101|5401|5402)\b/g, ' ');
+        name = name.replace(/\b(PC|UN|UNID|KG|CX|PCT)\b/gi, ' ');
+        name = name.replace(/\b(NCM|CST|CFOP|SH|QTD|VLR|UNIT|TOTAL)\b/gi, ' ');
+        // Código do produto no começo da linha (ex.: "D0314", "CB0001-").
+        name = name.replace(/^\s*[A-Z]{0,3}\d{3,}[A-Z0-9-]*\s+/i, ' ');
+        name = name.replace(/[|_~^`]/g, ' ');
+        name = name.replace(/\s+/g, ' ').trim();
+        name = name.replace(/^[-–—:;,.]+|[-–—:;,.]+$/g, '').trim();
+        // Quantidade solta no fim do nome (coluna QTD lida junto da descrição).
+        name = name.replace(/\s+\d{1,3}$/, '').trim();
+        return name;
+    }
+
+    function ocrQtyCandidates(textWithoutMoney) {
+        let t = ' ' + textWithoutMoney + ' ';
+        t = t.replace(/\b\d{8}\b/g, ' ');                       // NCM
+        t = t.replace(/\b(260|5405|5403|5102|6102|5101|6101|5401|5402)\b/g, ' '); // CST/CFOP
+        // Números que são medida/modelo, não quantidade.
+        t = t.replace(/\b\d+(?:[.,]\d+)?\s*(metros?|mts?|mah|mm|cm|kg|gramas?|ml|litros?|volts?|v|w|gb|mb|polegadas?|pol)\b/gi, ' ');
+        t = t.replace(/\b(cat\.?\s*\d|rg\d+|kp-?\d+|hdmi\s*[\d.]+|usb\s*\d(?:\.\d)?|bluetooth\s*[\d.]+)\b/gi, ' ');
+        t = t.replace(/[A-Za-z]*\d+[A-Za-z0-9-]*/g, ' ');      // códigos com letra+número
+        const candidates = [];
+        const re = /\b(\d{1,3})\b/g;
+        let m;
+        while ((m = re.exec(t)) !== null) {
+            const n = parseInt(m[1], 10);
+            if (n >= 1 && n <= 999) candidates.push(n);
+        }
+        return candidates;
+    }
+
+    // Decide qtd/unitário/total validando qtd × unitário ≈ total.
+    function resolveOCRItemNumbers(moneys, qtyCandidates) {
+        if (!moneys.length) return null;
+        if (moneys.length === 1) {
+            const total = moneys[0].value;
+            const qty = qtyCandidates.find(q => q > 1 && total / q > 0) || 1;
+            return { qty, unitPrice: total / qty, totalPrice: total };
+        }
+        let best = null;
+        for (let i = 0; i < moneys.length; i++) {
+            for (let j = 0; j < moneys.length; j++) {
+                if (i === j) continue;
+                const unit = moneys[i].value, total = moneys[j].value;
+                if (unit <= 0 || total <= 0) continue;
+                const qtysToTry = qtyCandidates.slice();
+                const derived = Math.round(total / unit);
+                if (derived >= 1 && derived <= 999 && !qtysToTry.includes(derived)) qtysToTry.push(derived);
+                if (!qtysToTry.includes(1)) qtysToTry.push(1);
+                for (const qty of qtysToTry) {
+                    const error = Math.abs(qty * unit - total);
+                    const tolerance = Math.max(0.02, total * 0.005);
+                    if (error > tolerance) continue;
+                    // Prefere: erro menor, par unit→total na ordem da nota,
+                    // quantidade explícita na linha.
+                    let score = error * 100;
+                    if (j < i) score += 5;
+                    if (!qtyCandidates.includes(qty)) score += 2;
+                    if (qty === 1 && Math.abs(unit - total) > 0.005) score += 3;
+                    if (!best || score < best.score) best = { qty, unitPrice: unit, totalPrice: total, score };
+                }
+            }
+        }
+        if (best) return { qty: best.qty, unitPrice: best.unitPrice, totalPrice: best.totalPrice };
+        // Sem combinação que feche a conta: usa os dois últimos valores como
+        // unitário/total só se forem plausíveis; senão, um valor só.
+        const unit = moneys[moneys.length - 2].value;
+        const total = moneys[moneys.length - 1].value;
+        if (total >= unit) {
+            const qty = Math.max(1, Math.round(total / unit));
+            if (Math.abs(qty * unit - total) <= Math.max(0.05, total * 0.02)) {
+                return { qty, unitPrice: unit, totalPrice: total };
+            }
+        }
+        return null;
+    }
+
+    function categorizeOCRProduct(name) {
+        const lName = stripAccentsLower(name);
+        if (/(calca|jeans|shorts)/.test(lName)) return "Calças & Moda";
+        if (/(camisa|blusa|polo|camiseta|vestido)/.test(lName)) return "Vestuário & Camisas";
+        if (/(perfume|batom|creme|shampoo)/.test(lName)) return "Cosméticos & Perfumaria";
+        if (/(alicate|ferramenta)/.test(lName)) return "Ferramentas & Acessórios";
+        if (/(inversor|power bank|lanterna|fone|bluetooth|carregador)/.test(lName)) return "Eletrônicos & Inversores";
+        return "Informática & Cabos";
+    }
+
+    function buildOCRItem(nameText, moneys, fullTextForQty) {
+        const name = cleanOCRProductName(nameText);
+        const letters = (name.match(/[A-Za-zÀ-ÿ]/g) || []).length;
+        if (letters < 3 || isOCRHeaderLine(nameText)) return null;
+        const withoutMoney = fullTextForQty.replace(/(?:R\$\s*)?\d[\d.]*\s*,\s*[0-9OIl]{2,4}\b/g, ' ');
+        const numbers = resolveOCRItemNumbers(moneys, ocrQtyCandidates(withoutMoney));
+        if (!numbers) return null;
+        return {
+            name,
+            qty: numbers.qty,
+            unitPrice: Math.round(numbers.unitPrice * 100) / 100,
+            totalPrice: Math.round(numbers.totalPrice * 100) / 100,
+            category: categorizeOCRProduct(name)
+        };
+    }
+
+    function parseOCRItemsFromText(rawText) {
+        if (!rawText || !String(rawText).trim()) return [];
+        const lines = String(rawText).split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 2);
+        const items = [];
+        const pendingDescriptions = []; // descrições esperando a linha de números
+        const orphanNumeric = [];       // linhas de números esperando descrição
+
+        const pushItem = (item) => {
+            if (!item) return false;
+            const dup = items.some(i =>
+                stripAccentsLower(i.name) === stripAccentsLower(item.name) &&
+                i.qty === item.qty && Math.abs(i.totalPrice - item.totalPrice) < 0.005);
+            if (!dup) items.push(item);
+            return true;
+        };
+
+        for (const line of lines) {
+            const normLine = stripAccentsLower(line);
+            // Linhas de total/cabeçalho nunca viram item, mesmo com valor.
+            if (/(valor total|total dos produtos|total da nota|base de calculo|valor do icms|valor do ipi|valor do frete|desconto)/.test(normLine)) continue;
+            if (isOCRHeaderLine(line) && extractMoneyValues(line).length === 0) continue;
+            const moneys = extractMoneyValues(line);
+            const nameInLine = cleanOCRProductName(line);
+            const nameLetters = (nameInLine.match(/[A-Za-zÀ-ÿ]/g) || []).length;
+
+            if (moneys.length && nameLetters >= 3 && !isOCRHeaderLine(line)) {
+                // Linha completa; se havia descrição pendente curta (quebra em
+                // duas linhas), junta com esta.
+                let fullName = line;
+                if (pendingDescriptions.length) {
+                    const pending = pendingDescriptions[pendingDescriptions.length - 1];
+                    const pendingWords = pending.split(/\s+/).length;
+                    const lineWords = nameInLine.split(/\s+/).length;
+                    if (pendingWords <= 6 && lineWords <= 5) {
+                        fullName = pending + ' ' + line;
+                        pendingDescriptions.pop();
+                    }
+                }
+                if (pushItem(buildOCRItem(fullName, moneys, fullName))) continue;
+            }
+
+            if (moneys.length) {
+                // Linha só de números/colunas: pareia com descrição anterior.
+                if (pendingDescriptions.length) {
+                    const desc = pendingDescriptions.shift();
+                    if (pushItem(buildOCRItem(desc, moneys, desc + ' ' + line))) continue;
+                }
+                orphanNumeric.push({ line, moneys });
+                continue;
+            }
+
+            // Linha sem preço: pode ser descrição (ou continuação dela).
+            if (nameLetters >= 3 && !isOCRHeaderLine(line)) {
+                if (orphanNumeric.length) {
+                    const orphan = orphanNumeric.shift();
+                    if (pushItem(buildOCRItem(line, orphan.moneys, line + ' ' + orphan.line))) continue;
+                }
+                pendingDescriptions.push(line);
+                if (pendingDescriptions.length > 12) pendingDescriptions.shift();
+            }
+        }
+        return items;
+    }
+
+    // Pontua um resultado de OCR para escolher a melhor orientação/variante.
+    function scoreOCRResult(rawText) {
+        const text = String(rawText || '');
+        const items = parseOCRItemsFromText(text);
+        const moneyCount = extractMoneyValues(text).length;
+        const norm = stripAccentsLower(text);
+        const keywords = ['descricao', 'produto', 'quantidade', 'valor', 'danfe', 'nota fiscal', 'ncm', 'cfop', 'total', 'unid'];
+        const keywordHits = keywords.filter(k => norm.includes(k)).length;
+        const letters = (text.match(/[A-Za-zÀ-ÿ]/g) || []).length;
+        const garbage = (text.match(/[^\w\sÀ-ÿ.,;:()/%$+-]/g) || []).length;
+        const score = items.length * 100 + moneyCount * 4 + keywordHits * 6
+            + Math.min(letters / 40, 25) - garbage * 0.5;
+        return { score, items, moneyCount, keywordHits };
+    }
+
+    function isStrongOCRResult(scored) {
+        return scored.items.length >= 3 || (scored.items.length >= 1 && scored.keywordHits >= 3 && scored.moneyCount >= 2);
+    }
+
+    let ocrWorkerPromise = null;
+    let ocrProgressCallback = null;
+
+    async function getOCRWorker() {
+        if (!ocrWorkerPromise) {
+            ocrWorkerPromise = (async () => {
+                const worker = await Tesseract.createWorker('por', undefined, {
+                    logger: m => { if (m.status === 'recognizing text' && ocrProgressCallback) ocrProgressCallback(m.progress); }
+                });
+                if (worker.setParameters) {
+                    const psm = (Tesseract.PSM && Tesseract.PSM.SINGLE_BLOCK) || '6';
+                    await worker.setParameters({ tessedit_pageseg_mode: psm, preserve_interword_spaces: '1' });
+                }
+                return worker;
+            })();
+        }
+        return ocrWorkerPromise;
+    }
+
+    async function terminateOCRWorker() {
+        if (!ocrWorkerPromise) return;
+        const promise = ocrWorkerPromise;
+        ocrWorkerPromise = null;
+        ocrProgressCallback = null;
+        try { const worker = await promise; await worker.terminate(); } catch (e) {}
+    }
+
+    async function recognizeWithTesseract(canvas, onProgress) {
+        if (typeof Tesseract === 'undefined') throw new Error('tesseract-unavailable');
+        if (typeof Tesseract.createWorker === 'function') {
+            ocrProgressCallback = onProgress;
+            const worker = await getOCRWorker();
+            const { data } = await worker.recognize(canvas);
+            return data && data.text ? data.text : '';
+        }
+        const { data } = await Tesseract.recognize(canvas, 'por', {
+            logger: m => { if (m.status === 'recognizing text' && onProgress) onProgress(m.progress); }
+        });
+        return data && data.text ? data.text : '';
+    }
+
+    function showOCRError(message, rawText) {
+        tempOCRItems = [];
+        lastOCRRawText = rawText || '';
+        const resultCard = document.getElementById('ocr-result-card');
+        if (resultCard) resultCard.style.display = 'none';
+        setOCRProgress(message);
+        const statusContainer = document.getElementById('ocr-status-container');
+        if (statusContainer && lastOCRRawText.trim()) {
+            const details = document.createElement('details');
+            details.style.cssText = 'margin-top:10px;text-align:left;font-size:0.72rem;color:var(--text-sub);';
+            const summary = document.createElement('summary');
+            summary.innerText = 'Ver texto lido na foto';
+            summary.style.cssText = 'cursor:pointer;font-weight:700;';
+            const pre = document.createElement('pre');
+            pre.style.cssText = 'white-space:pre-wrap;max-height:180px;overflow-y:auto;background:var(--bg-page);padding:10px;border-radius:10px;margin-top:6px;';
+            pre.innerText = lastOCRRawText.slice(0, 4000);
+            details.appendChild(summary);
+            details.appendChild(pre);
+            statusContainer.appendChild(details);
+        }
+    }
+
+    async function processImageOCR(input) {
         if (!input.files || !input.files[0]) return;
         const file = input.files[0];
-
         openCameraScanner();
-        document.getElementById('ocr-status-container').style.display = 'block';
-        document.getElementById('ocr-progress-text').innerText = "⏳ Otimizando imagem e lendo texto com IA...";
+        setOCRProgress('⏳ Lendo a nota... preparando a foto.');
+        if (typeof Tesseract === 'undefined') {
+            showOCRError('⚠️ Não consegui ler a foto: a leitura de texto está indisponível (precisa de internet para carregar). Nenhum produto ou conta foi criado.');
+            return;
+        }
+        let img;
+        try {
+            img = await loadImageFromFile(file);
+        } catch (e) {
+            showOCRError('⚠️ Não consegui abrir essa imagem. Nenhum produto ou conta foi criado. Tente outra foto.');
+            return;
+        }
 
-        preprocessImageForOCR(file, (processedDataUrl) => {
-            if (!processedDataUrl || typeof Tesseract === 'undefined') {
-                showOCRError("⚠️ Não consegui ler a foto: a leitura de texto está indisponível ou a imagem não pôde ser processada. Nenhum produto ou conta foi criado. Tente outra foto, com boa luz e o texto bem visível.");
+        // Estratégia para não demorar: descobre a orientação com a variante
+        // cinza/contraste parando cedo num resultado forte; só refina com a
+        // variante binarizada se o melhor resultado ainda estiver fraco.
+        // No máximo 5 passadas de OCR.
+        const attempts = [];
+        const rotations = [0, 90, 270, 180];
+        let best = null;
+        const runAttempt = async (rotation, variant, label) => {
+            setOCRProgress(label);
+            const canvas = makeOCRCanvas(img, rotation, variant);
+            const text = await recognizeWithTesseract(canvas, (p) => {
+                setOCRProgress(label + ' ' + Math.round(p * 100) + '%');
+            });
+            const scored = scoreOCRResult(text);
+            const attempt = { rotation, variant, text, scored };
+            attempts.push(attempt);
+            if (!best || scored.score > best.scored.score) best = attempt;
+            return attempt;
+        };
+
+        try {
+            for (let idx = 0; idx < rotations.length; idx++) {
+                const rotation = rotations[idx];
+                const label = idx === 0
+                    ? '⏳ Lendo a nota...'
+                    : '⏳ Lendo a nota... tentando outra posição da foto (' + rotation + '°)';
+                const attempt = await runAttempt(rotation, 'gray', label);
+                if (isStrongOCRResult(attempt.scored)) break;
+                // 180° só vale a pena se nada prestou nas outras posições.
+                if (rotation === 270 && best && best.scored.items.length > 0) break;
+            }
+            if (best && !isStrongOCRResult(best.scored)) {
+                await runAttempt(best.rotation, 'binarized', '⏳ Lendo a nota... melhorando o contraste da foto');
+            }
+        } catch (e) {
+            if (!best) {
+                showOCRError('⚠️ Não consegui ler o texto dessa foto. Nenhum produto ou conta foi criado. Tente outra foto, com boa luz, sem reflexo e o texto bem visível.');
                 return;
             }
-            Tesseract.recognize(
-                processedDataUrl,
-                'por',
-                { logger: m => {
-                    if (m.status === 'recognizing text') {
-                        document.getElementById('ocr-progress-text').innerText = `⏳ Lendo texto: ${Math.round(m.progress * 100)}%`;
-                    }
-                }}
-            ).then(({ data: { text } }) => {
-                document.getElementById('ocr-status-container').style.display = 'none';
-                parseOCRTextToProducts(text);
-            }).catch(() => {
-                showOCRError("⚠️ Não consegui ler o texto dessa foto. Nenhum produto ou conta foi criado. Tente outra foto, com boa luz, sem reflexo e o texto bem visível.");
-            });
-        });
+        }
+
+        await terminateOCRWorker();
+        const statusContainer = document.getElementById('ocr-status-container');
+        if (statusContainer) statusContainer.style.display = 'none';
+        parseOCRTextToProducts(best ? best.text : '');
     }
 
     function parseOCRTextToProducts(rawText) {
-        tempOCRItems = [];
+        lastOCRRawText = rawText || '';
+        tempOCRItems = parseOCRItemsFromText(rawText);
         if (!rawText || !String(rawText).trim()) {
-            showOCRError("⚠️ Não reconheci nenhum texto nessa foto. Nenhum produto ou conta foi criado. Tente outra foto, com boa luz e o texto bem visível.");
+            showOCRError('⚠️ Não reconheci nenhum texto nessa foto. Nenhum produto ou conta foi criado. Tente outra foto, com boa luz e o texto bem visível.', rawText);
             return;
         }
-        let cleaned = rawText
-            .replace(/\b\d{8}\b/g, ' ')
-            .replace(/\b(260|5405|5403|5102|6102)\b/g, ' ')
-            .replace(/\b([A-Z]\-\d+)\b/g, ' ')
-            .replace(/\b(KP\-\d+)\b/g, ' ')
-            .replace(/\b(PC|UN|UNID|KG|CX)\b/gi, ' ')
-            .replace(/CST|CFOP|NCM|SH|VALOR TOTAL|BASE DE CALCULO/gi, ' ');
-
-        const lines = cleaned.split('\n').filter(l => l.trim().length > 3);
-
-        lines.forEach(line => {
-            const prices = [...line.matchAll(/(\d+[\.,]\d{2,4})/g)].map(m => parseFloat(m[1].replace(',', '.'))).filter(p => !isNaN(p) && p > 0 && p < 100000);
-
-            // CORREÇÃO PRECISA DE QTD: Evita que códigos (ex: B-65) virem 65 unidades. Default = 1.
-            let qty = 1;
-            const numberTokens = line.match(/\b([1-9]\d?)\b/g);
-            if (numberTokens) {
-                for (let token of numberTokens) {
-                    let num = parseInt(token);
-                    if (num >= 1 && num <= 20 && !prices.some(p => Math.abs(p - num) < 0.01)) {
-                        qty = num;
-                        break;
-                    }
-                }
-            }
-
-            let name = line.replace(/(\d+[\.,]\d{2,4})/g, '').replace(/[^\w\s\-\/\.]/gi, ' ').replace(/\s+/g, ' ').trim();
-
-            if (prices.length > 0 && name.length >= 3) {
-                let unitPrice = prices[0];
-                let totalPrice = prices.length > 1 ? prices[prices.length - 1] : unitPrice * qty;
-
-                // Verificação matemática rigorosa: se unitário == total, quantidade é 1
-                if (prices.length === 1 || Math.abs(unitPrice - totalPrice) < 0.01) {
-                    qty = 1;
-                    totalPrice = unitPrice;
-                } else if (prices.length >= 2) {
-                    let expectedTotal = unitPrice * qty;
-                    if (Math.abs(expectedTotal - totalPrice) > 2.0) {
-                        qty = 1;
-                        totalPrice = unitPrice;
-                    }
-                }
-
-                // CATEGORIZAÇÃO INTELIGENTE POR PALAVRAS-CHAVE
-                let cat = "Informática & Cabos"; // Padrão M.M.Informatica
-                const lName = name.toLowerCase();
-
-                if (lName.includes("calca") || lName.includes("calça") || lName.includes("jeans") || lName.includes("shorts")) {
-                    cat = "Calças & Moda";
-                } else if (lName.includes("camisa") || lName.includes("blusa") || lName.includes("polo") || lName.includes("camiseta") || lName.includes("vestido")) {
-                    cat = "Vestuário & Camisas";
-                } else if (lName.includes("perfume") || lName.includes("batom") || lName.includes("creme") || lName.includes("rosa") || lName.includes("azul") || lName.includes("shampoo")) {
-                    cat = "Cosméticos & Perfumaria";
-                } else if (lName.includes("alicate") || lName.includes("ferramenta")) {
-                    cat = "Ferramentas & Acessórios";
-                } else if (lName.includes("inversor") || lName.includes("power bank") || lName.includes("lanterna") || lName.includes("fone") || lName.includes("bluetooth")) {
-                    cat = "Eletrônicos & Inversores";
-                } else if (lName.includes("cabo") || lName.includes("hdmi") || lName.includes("keystone") || lName.includes("rj45") || lName.includes("cat.6") || lName.includes("cat5e")) {
-                    cat = "Informática & Cabos";
-                }
-
-                // NUNCA MISTURA OU JUNTA ITENS
-                tempOCRItems.push({ name, qty, unitPrice, totalPrice, category: cat });
-            }
-        });
-
         if (tempOCRItems.length === 0) {
-            showOCRError("⚠️ Não reconheci itens com preço nessa foto. Nenhum produto ou conta foi criado. Tente outra foto, com boa luz, sem reflexo e a nota inteira visível.");
+            showOCRError('⚠️ Não reconheci itens com preço nessa foto. Nenhum produto ou conta foi criado. Tente outra foto, com boa luz, sem reflexo e a nota inteira visível — pode estar de lado, eu tento girar.', rawText);
             return;
         }
-
         renderOCRPreviewList();
         document.getElementById('ocr-result-card').style.display = 'block';
     }
 
+    function updateOCRItemField(idx, field, value) {
+        const item = tempOCRItems[idx];
+        if (!item) return;
+        if (field === 'qty') {
+            const qty = Math.trunc(Number(String(value).replace(',', '.')));
+            if (!isNaN(qty) && qty >= 1 && qty <= 9999) item.qty = qty;
+        } else if (field === 'unitPrice') {
+            const price = Number(String(value).replace(/\./g, '').replace(',', '.')) || Number(value);
+            if (!isNaN(price) && price >= 0) item.unitPrice = Math.round(price * 100) / 100;
+        } else if (field === 'category') {
+            item.category = value;
+            return; // sem re-render para não fechar o select
+        }
+        item.totalPrice = Math.round(item.qty * item.unitPrice * 100) / 100;
+        renderOCRPreviewList();
+    }
+
+    function removeOCRItem(idx) {
+        tempOCRItems.splice(idx, 1);
+        if (!tempOCRItems.length) {
+            showOCRError('⚠️ Todos os itens foram removidos. Nenhum produto ou conta foi criado.', lastOCRRawText);
+            return;
+        }
+        renderOCRPreviewList();
+    }
+
     function renderOCRPreviewList() {
         const container = document.getElementById('ocr-parsed-list');
-        container.innerHTML = `<strong style="font-size:0.9rem;">📦 ${tempOCRItems.length} Produtos Individuais Reconhecidos na Nota Fiscal:</strong><br><span style="font-size:0.75rem; color:var(--text-sub);">Ao salvar no estoque, o preço de venda inicial será igual ao custo lido na nota. Você pode editar o preço de venda depois na tela de Estoque.</span><br><br>` +
+        const grandTotal = tempOCRItems.reduce((acc, i) => acc + (Number(i.totalPrice) || 0), 0);
+        container.innerHTML = `<strong style="font-size:0.9rem;">📦 ${tempOCRItems.length} ${tempOCRItems.length === 1 ? 'produto reconhecido' : 'produtos reconhecidos'} na nota:</strong><br><span style="font-size:0.75rem; color:var(--text-sub);">Confira quantidade e preço de cada item — dá para corrigir ou remover antes de confirmar. Ao salvar no estoque, o preço de venda inicial será igual ao custo lido.</span><br><br>` +
             tempOCRItems.map((i, idx) => `
                 <div class="ocr-item-row" style="background:var(--bg-card); padding:10px; border-radius:12px; border:1px solid var(--border); margin-bottom:8px;">
-                    <div style="display:flex; justify-content:space-between; font-weight:800; color:var(--text-main);">
+                    <div style="display:flex; justify-content:space-between; gap:8px; font-weight:800; color:var(--text-main);">
                         <span>${escapeHtml(i.name)}</span>
-                        <span style="color:var(--success);">R$ ${i.totalPrice.toFixed(2)}</span>
+                        <span style="color:var(--success); white-space:nowrap;">R$ ${i.totalPrice.toFixed(2)}</span>
                     </div>
-                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; color:var(--text-sub); margin-top:6px;">
-                        <span>Qtd: <strong>${i.qty} un</strong> (Unit: R$ ${i.unitPrice.toFixed(2)})</span>
-                        <select onchange="tempOCRItems[${idx}].category = this.value" style="background:var(--bg-page); border:1px solid var(--border); padding:3px 8px; border-radius:8px; font-size:0.72rem; font-weight:700; color:var(--primary-dark);">
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:0.75rem; color:var(--text-sub); margin-top:8px;">
+                        <label>Qtd <input type="number" min="1" max="9999" step="1" value="${i.qty}" onchange="updateOCRItemField(${idx}, 'qty', this.value)" style="width:56px; padding:4px 6px; border:1px solid var(--border); border-radius:8px; font-weight:700;"></label>
+                        <label>Unit. R$ <input type="number" min="0" step="0.01" value="${i.unitPrice.toFixed(2)}" onchange="updateOCRItemField(${idx}, 'unitPrice', this.value)" style="width:84px; padding:4px 6px; border:1px solid var(--border); border-radius:8px; font-weight:700;"></label>
+                        <select onchange="updateOCRItemField(${idx}, 'category', this.value)" style="background:var(--bg-page); border:1px solid var(--border); padding:4px 8px; border-radius:8px; font-size:0.72rem; font-weight:700; color:var(--primary-dark);">
                             <option value="Informática & Cabos" ${i.category === 'Informática & Cabos' ? 'selected' : ''}>🔌 Informática & Cabos</option>
                             <option value="Eletrônicos & Inversores" ${i.category === 'Eletrônicos & Inversores' ? 'selected' : ''}>⚡ Eletrônicos & Inversores</option>
                             <option value="Ferramentas & Acessórios" ${i.category === 'Ferramentas & Acessórios' ? 'selected' : ''}>🔧 Ferramentas</option>
@@ -1876,9 +2257,12 @@
                             <option value="Calças & Moda" ${i.category === 'Calças & Moda' ? 'selected' : ''}>👖 Calças & Moda</option>
                             <option value="Cosméticos & Perfumaria" ${i.category === 'Cosméticos & Perfumaria' ? 'selected' : ''}>🧴 Cosméticos & Perfumes</option>
                         </select>
+                        <button type="button" onclick="removeOCRItem(${idx})" title="Remover item" style="background:none; border:1px solid var(--border); border-radius:8px; padding:4px 8px; cursor:pointer; font-weight:700; color:var(--danger);">✕ Remover</button>
                     </div>
                 </div>
-            `).join('');
+            `).join('') +
+            `<div style="display:flex; justify-content:space-between; font-weight:800; color:var(--text-main); padding:10px 4px 2px; border-top:1px solid var(--border); margin-top:4px;"><span>Total geral</span><span style="color:var(--success);">R$ ${grandTotal.toFixed(2)}</span></div>` +
+            (lastOCRRawText.trim() ? `<details style="margin-top:8px;font-size:0.72rem;color:var(--text-sub);text-align:left;"><summary style="cursor:pointer;font-weight:700;">Ver texto lido na foto</summary><pre style="white-space:pre-wrap;max-height:180px;overflow-y:auto;background:var(--bg-page);padding:10px;border-radius:10px;margin-top:6px;">${escapeHtml(lastOCRRawText.slice(0, 4000))}</pre></details>` : '');
     }
 
     function confirmOCRToStock() {
