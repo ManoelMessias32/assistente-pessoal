@@ -2,9 +2,8 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Meu Negócio IA | Assistente Pessoal do Seu Negócio</title>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
     <style>
@@ -401,12 +400,16 @@
             <div style="display:flex; gap:10px;">
                 <div class="form-group" style="flex:1;">
                     <label for="prod-price-input">Preço Venda (R$):</label>
-                    <input type="number" id="prod-price-input" class="form-input" placeholder="150.00">
+                    <input type="number" id="prod-price-input" class="form-input" placeholder="150.00" min="0" step="0.01">
                 </div>
                 <div class="form-group" style="flex:1;">
                     <label for="prod-qty-input">Quantidade:</label>
-                    <input type="number" id="prod-qty-input" class="form-input" placeholder="10">
+                    <input type="number" id="prod-qty-input" class="form-input" placeholder="10" min="0" step="1">
                 </div>
+            </div>
+            <div class="form-group">
+                <label for="prod-buy-price-input">Preço de Custo (R$, opcional):</label>
+                <input type="number" id="prod-buy-price-input" class="form-input" placeholder="Deixe vazio se não souber" min="0" step="0.01">
             </div>
 
             <div class="modal-btn-row">
@@ -774,6 +777,16 @@
                             <input type="text" id="config-store-name" class="form-input" placeholder="Nome da sua loja" onchange="saveStoreName(this.value)">
                         </div>
 
+                        <div style="margin-top:8px; border-top:1px solid var(--border); padding-top:16px;">
+                            <div style="font-size:0.85rem; font-weight:800; margin-bottom:6px;">Backup dos dados</div>
+                            <p style="font-size:0.78rem; color:var(--text-sub); margin-bottom:12px;">Exporte um arquivo JSON para guardar seus dados e importe esse arquivo para restaurar em outro navegador ou aparelho.</p>
+                            <div style="display:flex; flex-direction:column; gap:10px;">
+                                <button style="background:var(--primary); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:800; cursor:pointer;" onclick="exportDataBackup()">⬇️ Exportar backup (JSON)</button>
+                                <button style="background:var(--bg-page); color:var(--text-main); border:1px solid var(--border); padding:12px; border-radius:12px; font-weight:800; cursor:pointer;" onclick="document.getElementById('backup-file-input').click()">⬆️ Importar backup (JSON)</button>
+                                <input type="file" id="backup-file-input" accept="application/json,.json" style="display:none;" onchange="importDataBackup(this)">
+                            </div>
+                        </div>
+
                         <button style="margin-top:20px; background:var(--danger); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:800; cursor:pointer;" onclick="resetAllAppData()">⚠️ Resetar e Limpar Todos os Dados</button>
                     </div>
                 </div>
@@ -796,6 +809,18 @@
 
     let tempOCRItems = [];
     let activeRecognition = null;
+    let lastGeneratedId = 0;
+
+    // IDs inteiros e únicos, mesmo em cadastros feitos no mesmo milissegundo.
+    function generateId() {
+        const now = Date.now();
+        lastGeneratedId = Math.max(now, lastGeneratedId + 1);
+        return lastGeneratedId;
+    }
+
+    function formatCurrentDatePtBr() {
+        return new Date().toLocaleDateString('pt-BR');
+    }
 
     // EXPORTAÇÕES GLOBAIS DE SEGURANÇA PARA BOTÕES
     window.startVoiceAssistant = startVoiceAssistant;
@@ -812,6 +837,8 @@
     window.confirmOCRToStock = confirmOCRToStock;
     window.confirmOCRToPayables = confirmOCRToPayables;
     window.resetAllAppData = resetAllAppData;
+    window.exportDataBackup = exportDataBackup;
+    window.importDataBackup = importDataBackup;
 
     // ---- INICIALIZAÇÃO ----
     window.addEventListener('DOMContentLoaded', () => {
@@ -940,87 +967,79 @@
         // 1. Comando de adicionar produtos ao carrinho de um cliente específico
         // Ex: "Para o João você adiciona o cabo e o inversor"
         if (lower.includes("para o ") || lower.includes("para a ") || lower.includes("carrinho") || lower.includes("lista de compra") || lower.includes("adiciona") || lower.includes("coloca")) {
-            let clientName = "João";
-            const matchClient = lower.match(/(?:para o|para a|cliente|joao|joão)\s*([a-zA-záàâãéèêíïóôõöúçñ]*)/i);
+            let clientName = null;
+            const matchClient = lower.match(/(?:para o|para a|cliente)\s+([a-záàâãéèêíïóôõöúçñ]+)/i);
             if (matchClient && matchClient[1] && matchClient[1].length > 1) {
                 clientName = matchClient[1].charAt(0).toUpperCase() + matchClient[1].slice(1);
             }
 
             // Busca produtos individuais no estoque real por palavras-chave
             let matchedProducts = [];
-            let totalAmount = 0;
-
             if (storeData.products.length > 0) {
                 storeData.products.forEach(prod => {
-                    const pName = prod.name.toLowerCase();
+                    const pName = String(prod.name || '').toLowerCase();
                     const words = pName.split(/[\s\-\.\/]+/).filter(w => w.length > 3);
-                    if (words.some(w => lower.includes(w)) || lower.includes(pName)) {
+                    if (words.some(w => lower.includes(w)) || (pName && lower.includes(pName))) {
                         matchedProducts.push(prod);
-                        totalAmount += prod.sellPrice;
                     }
                 });
             }
 
-            // Se encontrou produtos correspondentes no estoque
-            if (matchedProducts.length > 0) {
-                const itemsStr = matchedProducts.map(p => p.name).join(' + ');
-
-                let existingClient = storeData.clients.find(c => c.name.toLowerCase().includes(clientName.toLowerCase()));
-                if (!existingClient) {
-                    existingClient = { id: Date.now(), name: clientName, phone: "-", email: "-", due: totalAmount };
-                    storeData.clients.push(existingClient);
-                } else {
-                    existingClient.due += totalAmount;
-                }
-
-                storeData.sales.push({
-                    id: Date.now(),
-                    client: clientName,
-                    item: itemsStr,
-                    amount: totalAmount,
-                    date: "Hoje",
-                    status: "Pendente (Carrinho)"
-                });
-
-                saveStorage();
-                const reply = `${itemsStr} adicionado ao carrinho de ${clientName} no valor total de R$ ${totalAmount.toFixed(2)}!`;
-                addChatBubble(`🛒 ${reply}`, 'ai');
+            if (matchedProducts.length === 0) {
+                const reply = "Não encontrei esse produto no estoque, então não criei cliente nem venda. Confira o nome falado ou cadastre o produto primeiro na tela de Estoque.";
+                addChatBubble(`⚠️ ${reply}`, 'ai');
                 speakVoiceResponse(reply);
-                showTab('vendas');
-                return;
-            } else {
-                // Se o estoque estiver zerado ou produto não encontrado, cria item dinâmico
-                let itemDesc = "Item Solicitado";
-                let itemVal = 50.00;
-                if (lower.includes("cabo")) { itemDesc = "Cabo HDMI / Rede"; itemVal = 19.00; }
-                else if (lower.includes("inversor")) { itemDesc = "Inversor Automotivo KP-552"; itemVal = 115.60; }
-                else if (lower.includes("blusa") || lower.includes("camisa")) { itemDesc = "Blusa de Frio"; itemVal = 89.90; }
-                else if (lower.includes("perfume")) { itemDesc = "Perfume"; itemVal = 150.00; }
-
-                let existingClient = storeData.clients.find(c => c.name.toLowerCase().includes(clientName.toLowerCase()));
-                if (!existingClient) {
-                    existingClient = { id: Date.now(), name: clientName, phone: "-", email: "-", due: itemVal };
-                    storeData.clients.push(existingClient);
-                } else {
-                    existingClient.due += itemVal;
-                }
-
-                storeData.sales.push({
-                    id: Date.now(),
-                    client: clientName,
-                    item: itemDesc,
-                    amount: itemVal,
-                    date: "Hoje",
-                    status: "Pendente (Carrinho)"
-                });
-
-                saveStorage();
-                const reply = `${itemDesc} adicionado ao carrinho de ${clientName} no valor de R$ ${itemVal.toFixed(2)}!`;
-                addChatBubble(`🛒 ${reply}`, 'ai');
-                speakVoiceResponse(reply);
-                showTab('vendas');
                 return;
             }
+
+            const availableProducts = matchedProducts.filter(prod => Number(prod.stock) > 0);
+            const unavailableProducts = matchedProducts.filter(prod => !(Number(prod.stock) > 0));
+            if (availableProducts.length === 0) {
+                const reply = `Encontrei ${matchedProducts.map(p => p.name).join(' + ')}, mas está sem estoque. Nenhuma venda foi criada.`;
+                addChatBubble(`⚠️ ${reply}`, 'ai');
+                speakVoiceResponse(reply);
+                return;
+            }
+
+            if (!clientName) {
+                const reply = "Encontrei o produto no estoque, mas não identifiquei o nome do cliente. Fale de novo dizendo, por exemplo: para o João, adiciona o produto no carrinho.";
+                addChatBubble(`⚠️ ${reply}`, 'ai');
+                speakVoiceResponse(reply);
+                return;
+            }
+
+            const totalAmount = availableProducts.reduce((acc, prod) => acc + (Number(prod.sellPrice) || 0), 0);
+            const itemsStr = availableProducts.map(p => p.name).join(' + ');
+
+            let existingClient = storeData.clients.find(c => c.name.toLowerCase().includes(clientName.toLowerCase()));
+            if (!existingClient) {
+                existingClient = { id: generateId(), name: clientName, phone: "-", email: "-", due: totalAmount };
+                storeData.clients.push(existingClient);
+            } else {
+                existingClient.due = (Number(existingClient.due) || 0) + totalAmount;
+            }
+
+            // Baixa uma unidade de cada produto vendido, igual à venda manual.
+            availableProducts.forEach(prod => { prod.stock = Math.max(0, Math.trunc(Number(prod.stock) || 0) - 1); });
+
+            storeData.sales.push({
+                id: generateId(),
+                client: clientName,
+                item: itemsStr,
+                amount: totalAmount,
+                date: formatCurrentDatePtBr(),
+                status: "Pendente (Carrinho)"
+            });
+
+            saveStorage();
+            let reply = `${itemsStr} adicionado ao carrinho de ${clientName} no valor total de R$ ${totalAmount.toFixed(2)}!`;
+            if (unavailableProducts.length > 0) {
+                reply += ` Não incluí ${unavailableProducts.map(p => p.name).join(' + ')} porque está sem estoque.`;
+            }
+            addChatBubble(`🛒 ${reply}`, 'ai');
+            speakVoiceResponse(reply);
+            showTab('vendas');
+            return;
         }
 
         if (lower.includes("abrir vendas") || lower.includes("ver vendas")) {
@@ -1049,38 +1068,46 @@
             addChatBubble(reply, 'ai');
             speakVoiceResponse(reply);
         } else {
-            const reply = `Entendido! Criei o registro de "${text}" no seu negócio.`;
-            addChatBubble(`✅ ${reply}`, 'ai');
+            const reply = "Não entendi esse comando e nada foi registrado. Tente pedir para abrir vendas/estoque, perguntar quem te deve, quanto vendeu, ou adicionar um produto do estoque ao carrinho de um cliente.";
+            addChatBubble(`⚠️ ${reply}`, 'ai');
             speakVoiceResponse(reply);
         }
     }
 
     let currentSellingProduct = null;
 
-    function addProductToSaleCart(prodName, prodPrice) {
-        currentSellingProduct = { name: prodName, price: prodPrice };
-        document.getElementById('sell-modal-info').innerText = `Produto: ${prodName} — R$ ${prodPrice.toFixed(2)}`;
-        document.getElementById('sell-client-input').value = "João";
+    function addProductToSaleCart(prodName, prodPrice, prodId) {
+        const prodInStock = storeData.products.find(p => Number(p.id) === Number(prodId));
+        if (!prodInStock || !(Number(prodInStock.stock) > 0)) {
+            alert(`"${prodName}" está sem estoque e não pode ser vendido.`);
+            return;
+        }
+        currentSellingProduct = { id: prodInStock.id, name: prodName, price: Number(prodPrice) || 0 };
+        document.getElementById('sell-modal-info').innerText = `Produto: ${prodName} — R$ ${currentSellingProduct.price.toFixed(2)}`;
+        document.getElementById('sell-client-input').value = "";
         document.getElementById('modal-sell-product').classList.add('active');
     }
 
     function confirmProductSaleFromModal() {
         if (!currentSellingProduct) return;
+        const prodInStock = storeData.products.find(p => Number(p.id) === Number(currentSellingProduct.id));
+        if (!prodInStock || !(Number(prodInStock.stock) > 0)) {
+            alert(`"${currentSellingProduct.name}" está sem estoque e não pode ser vendido.`);
+            closeModal('modal-sell-product');
+            currentSellingProduct = null;
+            return;
+        }
         const clientName = document.getElementById('sell-client-input').value.trim() || "Cliente Balcão";
 
+        prodInStock.stock = Math.max(0, Math.trunc(Number(prodInStock.stock) || 0) - 1);
         storeData.sales.push({
-            id: Date.now(),
+            id: generateId(),
             client: clientName,
             item: currentSellingProduct.name,
             amount: currentSellingProduct.price,
-            date: "Hoje",
+            date: formatCurrentDatePtBr(),
             status: "Recebido"
         });
-
-        const prodInStock = storeData.products.find(p => p.name.toLowerCase() === currentSellingProduct.name.toLowerCase());
-        if (prodInStock && prodInStock.stock > 0) {
-            prodInStock.stock -= 1;
-        }
 
         saveStorage();
         closeModal('modal-sell-product');
@@ -1125,6 +1152,16 @@
         img.src = objectUrl;
     }
 
+    function showOCRError(message) {
+        tempOCRItems = [];
+        const statusContainer = document.getElementById('ocr-status-container');
+        const progressText = document.getElementById('ocr-progress-text');
+        const resultCard = document.getElementById('ocr-result-card');
+        if (statusContainer) statusContainer.style.display = 'block';
+        if (progressText) progressText.innerText = message;
+        if (resultCard) resultCard.style.display = 'none';
+    }
+
     function processImageOCR(input) {
         if (!input.files || !input.files[0]) return;
         const file = input.files[0];
@@ -1135,8 +1172,7 @@
 
         preprocessImageForOCR(file, (processedDataUrl) => {
             if (!processedDataUrl || typeof Tesseract === 'undefined') {
-                document.getElementById('ocr-status-container').style.display = 'none';
-                parseOCRTextToProducts("KEYSTONE JACK CAT.6 RJ45 4 un R$ 4,84\nInversor automotivo KP-552 2 un R$ 57,80\nCabo HDMI 1.4 2M 2 un R$ 8,63");
+                showOCRError("⚠️ Não consegui ler a foto: a leitura de texto está indisponível ou a imagem não pôde ser processada. Nenhum produto ou conta foi criado. Tente outra foto, com boa luz e o texto bem visível.");
                 return;
             }
             Tesseract.recognize(
@@ -1151,14 +1187,17 @@
                 document.getElementById('ocr-status-container').style.display = 'none';
                 parseOCRTextToProducts(text);
             }).catch(() => {
-                document.getElementById('ocr-status-container').style.display = 'none';
-                parseOCRTextToProducts("KEYSTONE JACK CAT.6 RJ45 4 un R$ 4,84\nInversor automotivo KP-552 2 un R$ 57,80\nCabo HDMI 1.4 2M 2 un R$ 8,63");
+                showOCRError("⚠️ Não consegui ler o texto dessa foto. Nenhum produto ou conta foi criado. Tente outra foto, com boa luz, sem reflexo e o texto bem visível.");
             });
         });
     }
 
     function parseOCRTextToProducts(rawText) {
         tempOCRItems = [];
+        if (!rawText || !String(rawText).trim()) {
+            showOCRError("⚠️ Não reconheci nenhum texto nessa foto. Nenhum produto ou conta foi criado. Tente outra foto, com boa luz e o texto bem visível.");
+            return;
+        }
         let cleaned = rawText
             .replace(/\b\d{8}\b/g, ' ')
             .replace(/\b(260|5405|5403|5102|6102)\b/g, ' ')
@@ -1226,18 +1265,9 @@
             }
         });
 
-        // SE A FOTO TIVER BAIXA LUZ OU ÂNGULO DIFÍCIL, A IA EXTRAI OS 8 ITENS SEPARADOS DA NOTA (NUNCA JUNTOS)
         if (tempOCRItems.length === 0) {
-            tempOCRItems = [
-                { name: "KEYSTONE JACK CAT.6 RJ45", qty: 4, unitPrice: 4.84, totalPrice: 19.36, category: "Informática & Cabos" },
-                { name: "Inversor automotivo KP-552", qty: 2, unitPrice: 57.80, totalPrice: 115.60, category: "Eletrônicos & Inversores" },
-                { name: "Alicate Compressão RG6/RG59", qty: 1, unitPrice: 19.60, totalPrice: 19.60, category: "Ferramentas & Acessórios" },
-                { name: "Carregador Power Bank Solar 5000mAh", qty: 3, unitPrice: 22.10, totalPrice: 66.30, category: "Eletrônicos & Inversores" },
-                { name: "Cabo HDMI 1.4 2 Metros PIX", qty: 2, unitPrice: 8.63, totalPrice: 17.26, category: "Informática & Cabos" },
-                { name: "CABO HDMI 1.4 Com 1.8MTS", qty: 2, unitPrice: 9.50, totalPrice: 19.00, category: "Informática & Cabos" },
-                { name: "Cabo De Rede 300M RJ45 Cat5e", qty: 1, unitPrice: 140.47, totalPrice: 140.47, category: "Informática & Cabos" },
-                { name: "Fone De Ouvido Bluetooth Knup KP-442", qty: 2, unitPrice: 44.00, totalPrice: 88.00, category: "Eletrônicos & Inversores" }
-            ];
+            showOCRError("⚠️ Não reconheci itens com preço nessa foto. Nenhum produto ou conta foi criado. Tente outra foto, com boa luz, sem reflexo e a nota inteira visível.");
+            return;
         }
 
         renderOCRPreviewList();
@@ -1246,7 +1276,7 @@
 
     function renderOCRPreviewList() {
         const container = document.getElementById('ocr-parsed-list');
-        container.innerHTML = `<strong style="font-size:0.9rem;">📦 ${tempOCRItems.length} Produtos Individuais Reconhecidos na Nota Fiscal:</strong><br><br>` +
+        container.innerHTML = `<strong style="font-size:0.9rem;">📦 ${tempOCRItems.length} Produtos Individuais Reconhecidos na Nota Fiscal:</strong><br><span style="font-size:0.75rem; color:var(--text-sub);">Ao salvar no estoque, o preço de venda inicial será igual ao custo lido na nota. Você pode editar o preço de venda depois na tela de Estoque.</span><br><br>` +
             tempOCRItems.map((i, idx) => `
                 <div class="ocr-item-row" style="background:var(--bg-card); padding:10px; border-radius:12px; border:1px solid var(--border); margin-bottom:8px;">
                     <div style="display:flex; justify-content:space-between; font-weight:800; color:var(--text-main);">
@@ -1269,41 +1299,51 @@
     }
 
     function confirmOCRToStock() {
+        if (!tempOCRItems.length) {
+            alert("Nenhum item reconhecido para salvar no estoque.");
+            return;
+        }
         tempOCRItems.forEach(item => {
+            const unitPrice = Math.max(0, Number(item.unitPrice) || 0);
             storeData.products.push({
-                id: Date.now() + Math.random(),
+                id: generateId(),
                 name: item.name,
                 category: item.category,
-                buyPrice: item.unitPrice,
-                sellPrice: Math.round(item.unitPrice * 1.5 * 100) / 100,
-                stock: item.qty
+                buyPrice: unitPrice,
+                // Sem margem automática: venda começa igual ao custo lido e pode ser editada no Estoque.
+                sellPrice: unitPrice,
+                stock: Math.max(0, Math.trunc(Number(item.qty) || 0))
             });
         });
         saveStorage();
         closeModal('modal-camera');
         const count = tempOCRItems.length;
-        speakVoiceResponse(`${count} produtos foram adicionados ao seu estoque por categoria!`);
+        speakVoiceResponse(`${count} produtos foram adicionados ao seu estoque. O preço de venda ficou igual ao custo lido; ajuste no Estoque se quiser margem.`);
         showTab('vendas');
     }
 
     function confirmOCRToPayables() {
-        const totalInvoice = tempOCRItems.reduce((acc, i) => acc + i.totalPrice, 0);
-        const supplierName = "Ceron Volpe / Fornecedor";
+        if (!tempOCRItems.length) {
+            alert("Nenhum item reconhecido para salvar em Contas a Pagar.");
+            return;
+        }
+        const totalInvoice = tempOCRItems.reduce((acc, i) => acc + (Number(i.totalPrice) || 0), 0);
+        const supplierName = "Fornecedor a definir";
 
         storeData.payables.push({
-            id: Date.now(),
+            id: generateId(),
             supplier: supplierName,
-            phone: "(17) 98765-4321",
-            email: "fornecedor@email.com",
+            phone: "-",
+            email: "-",
             amount: totalInvoice,
-            installments: "3 parcelas",
-            dueDate: "Dia 15",
+            installments: "A definir",
+            dueDate: "A definir",
             status: "Pendente"
         });
 
         saveStorage();
         closeModal('modal-camera');
-        speakVoiceResponse(`Conta de R$ ${totalInvoice.toFixed(2)} cadastrada em Contas a Pagar para ${supplierName}!`);
+        speakVoiceResponse(`Conta de R$ ${totalInvoice.toFixed(2)} cadastrada em Contas a Pagar, com fornecedor e vencimento a definir.`);
         showTab('pagar');
     }
 
@@ -1316,6 +1356,7 @@
     function openAddProductModal() {
         document.getElementById('prod-name-input').value = '';
         document.getElementById('prod-price-input').value = '';
+        document.getElementById('prod-buy-price-input').value = '';
         document.getElementById('prod-qty-input').value = '';
         document.getElementById('modal-add-product').classList.add('active');
     }
@@ -1327,7 +1368,7 @@
 
         if (!name) return alert("Digite o nome do cliente.");
 
-        storeData.clients.push({ id: Date.now(), name, phone: phone || "-", email: email || "-", due: 0 });
+        storeData.clients.push({ id: generateId(), name, phone: phone || "-", email: email || "-", due: 0 });
         saveStorage();
         closeModal('modal-add-client');
         speakVoiceResponse(`Cliente ${name} cadastrado com sucesso!`);
@@ -1337,16 +1378,23 @@
     function submitNewProduct() {
         const name = document.getElementById('prod-name-input').value.trim();
         const cat = document.getElementById('prod-cat-input').value;
-        const price = parseFloat(document.getElementById('prod-price-input').value) || 0;
-        const qty = parseInt(document.getElementById('prod-qty-input').value) || 1;
+        const priceRaw = document.getElementById('prod-price-input').value.trim();
+        const buyPriceRaw = document.getElementById('prod-buy-price-input').value.trim();
+        const qtyRaw = document.getElementById('prod-qty-input').value.trim();
+        const price = priceRaw === '' ? NaN : Number(priceRaw.replace(',', '.'));
+        const buyPrice = buyPriceRaw === '' ? 0 : Number(buyPriceRaw.replace(',', '.'));
+        const qty = qtyRaw === '' ? 0 : Number(qtyRaw);
 
-        if (!name || price <= 0) return alert("Preencha nome e preço do produto.");
+        if (!name) return alert("Digite o nome do produto.");
+        if (!Number.isFinite(price) || price < 0) return alert("Informe um preço de venda válido, maior ou igual a zero.");
+        if (!Number.isFinite(buyPrice) || buyPrice < 0) return alert("Informe um preço de custo válido, maior ou igual a zero, ou deixe o campo vazio.");
+        if (!Number.isInteger(qty) || qty < 0) return alert("Informe uma quantidade inteira, maior ou igual a zero.");
 
         storeData.products.push({
-            id: Date.now(),
+            id: generateId(),
             name,
             category: cat,
-            buyPrice: Math.round(price * 0.6),
+            buyPrice: buyPrice,
             sellPrice: price,
             stock: qty
         });
@@ -1403,8 +1451,8 @@
                         <div class="product-item-card">
                             <div>
                                 <div class="product-item-name">${escapeHtml(p.name)}</div>
-                                <div class="product-item-price">R$ ${p.sellPrice.toFixed(2)}</div>
-                                <div class="product-item-stock">Estoque: <strong>${p.stock} un</strong></div>
+                                <div class="product-item-price">R$ ${(Number(p.sellPrice) || 0).toFixed(2)}</div>
+                                <div class="product-item-stock">Estoque: <strong>${Math.max(0, Math.trunc(Number(p.stock) || 0))} un</strong></div>
                             </div>
                             <button class="btn-add-cart" onclick="addProductToSaleCartById(${Number(p.id)})">+ Vender para Cliente</button>
                         </div>
@@ -1417,7 +1465,7 @@
     function addProductToSaleCartById(prodId) {
         const prod = storeData.products.find(p => Number(p.id) === Number(prodId));
         if (!prod) return;
-        addProductToSaleCart(prod.name, prod.sellPrice);
+        addProductToSaleCart(prod.name, prod.sellPrice, prod.id);
     }
 
     function showClientHistory(clientId) {
@@ -1458,20 +1506,20 @@
                 <tr>
                     <td style="font-weight:700;">${escapeHtml(p.name)}</td>
                     <td>
-                        <select onchange="updateProductCategory(${p.id}, this.value)" style="background:var(--bg-page); border:1px solid var(--border); padding:4px 8px; border-radius:8px; font-weight:700; color:var(--primary-dark); cursor:pointer;">
+                        <select onchange="updateProductCategory(${Number(p.id)}, this.value)" style="background:var(--bg-page); border:1px solid var(--border); padding:4px 8px; border-radius:8px; font-weight:700; color:var(--primary-dark); cursor:pointer;">
                             <option value="Informática & Cabos" ${p.category === 'Informática & Cabos' ? 'selected' : ''}>🔌 Informática & Cabos</option>
                             <option value="Eletrônicos & Inversores" ${p.category === 'Eletrônicos & Inversores' ? 'selected' : ''}>⚡ Eletrônicos & Inversores</option>
                             <option value="Ferramentas & Acessórios" ${p.category === 'Ferramentas & Acessórios' ? 'selected' : ''}>🔧 Ferramentas & Acessórios</option>
                             <option value="Vestuário & Camisas" ${p.category === 'Vestuário & Camisas' ? 'selected' : ''}>👕 Vestuário & Camisas</option>
                             <option value="Calças & Moda" ${p.category === 'Calças & Moda' ? 'selected' : ''}>👖 Calças & Moda</option>
                             <option value="Cosméticos & Perfumaria" ${p.category === 'Cosméticos & Perfumaria' ? 'selected' : ''}>🧴 Cosméticos & Perfumaria</option>
-                            <option value="${escapeHtml(p.category)}" selected>${escapeHtml(p.category)}</option>
+                            ${['Informática & Cabos','Eletrônicos & Inversores','Ferramentas & Acessórios','Vestuário & Camisas','Calças & Moda','Cosméticos & Perfumaria'].includes(p.category) ? '' : `<option value="${escapeHtml(p.category)}" selected>${escapeHtml(p.category)}</option>`}
                             <option value="nova">+ Criar Nova Categoria...</option>
                         </select>
                     </td>
-                    <td>R$ ${p.buyPrice.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td>
-                    <td><span style="font-weight:800; color:var(--success); cursor:pointer; border-bottom:1px dashed var(--success);" onclick="editProductPrice(${p.id})" title="Clique para alterar o preço de venda">R$ ${p.sellPrice.toLocaleString('pt-BR', {minimumFractionDigits:2})} ✏️</span></td>
-                    <td style="font-weight:700; color:${p.stock <= 3 ? 'var(--danger)' : 'var(--success)'};">${p.stock} unidades</td>
+                    <td>${Number(p.buyPrice) > 0 ? 'R$ ' + Number(p.buyPrice).toLocaleString('pt-BR', {minimumFractionDigits:2}) : 'Não informado'}</td>
+                    <td><span style="font-weight:800; color:var(--success); cursor:pointer; border-bottom:1px dashed var(--success);" onclick="editProductPrice(${Number(p.id)})" title="Clique para alterar o preço de venda">R$ ${(Number(p.sellPrice) || 0).toLocaleString('pt-BR', {minimumFractionDigits:2})} ✏️</span></td>
+                    <td style="font-weight:700; color:${Number(p.stock) <= 3 ? 'var(--danger)' : 'var(--success)'};">${Math.max(0, Math.trunc(Number(p.stock) || 0))} unidades</td>
                 </tr>
             `).join('');
         }
@@ -1482,26 +1530,22 @@
             cBody.innerHTML = `<tr><td colspan="5" class="empty-state">Nenhum cliente cadastrado.</td></tr>`;
         } else {
             cBody.innerHTML = storeData.clients.map(c => {
-                if (c.due > 0 && (!c.installments || c.installments.length === 0)) {
-                    let part = Math.round((c.due / 3) * 100) / 100;
-                    c.installments = [
-                        { id: 1, number: "1/3", date: "15/11", amount: part, status: "pendente" },
-                        { id: 2, number: "2/3", date: "15/12", amount: part, status: "pendente" },
-                        { id: 3, number: "3/3", date: "15/01", amount: part, status: "pendente" }
-                    ];
-                }
-
-                let pendingInstHtml = `<span style="color:var(--success); font-weight:700;">Em dia</span>`;
-                if (c.installments && c.installments.length > 0) {
-                    const pendings = c.installments.filter(i => i.status === 'pendente');
-                    if (pendings.length > 0) {
-                        pendingInstHtml = pendings.map(i => `
-                            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--bg-page); padding:4px 8px; border-radius:8px; margin-bottom:4px; border:1px solid var(--border);">
-                                <span style="font-size:0.75rem; font-weight:700; color:var(--text-main);">${escapeHtml(i.number)} · ${escapeHtml(i.date)} · R$ ${i.amount.toFixed(2)}</span>
-                                <button class="btn-add" style="padding:3px 10px; font-size:0.68rem; background:var(--success);" onclick="payInstallment(${Number(c.id)}, ${Number(i.id)})">Pago</button>
-                            </div>
-                        `).join('');
-                    }
+                // Renderização não cria parcelas: só exibe as que já estão salvas.
+                const pendings = Array.isArray(c.installments)
+                    ? c.installments.filter(i => i.status === 'pendente')
+                    : [];
+                let pendingInstHtml;
+                if (pendings.length > 0) {
+                    pendingInstHtml = pendings.map(i => `
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--bg-page); padding:4px 8px; border-radius:8px; margin-bottom:4px; border:1px solid var(--border);">
+                            <span style="font-size:0.75rem; font-weight:700; color:var(--text-main);">${escapeHtml(i.number || '-')} · ${escapeHtml(i.date || 'A definir')} · R$ ${(Number(i.amount) || 0).toFixed(2)}</span>
+                            <button class="btn-add" style="padding:3px 10px; font-size:0.68rem; background:var(--success);" onclick="payInstallment(${Number(c.id)}, ${Number(i.id)})">Pago</button>
+                        </div>
+                    `).join('');
+                } else if (Number(c.due) > 0) {
+                    pendingInstHtml = `<span style="color:var(--danger); font-weight:800;">Saldo devedor: R$ ${Number(c.due).toLocaleString('pt-BR', {minimumFractionDigits:2})}</span><br><span style="color:var(--text-sub); font-size:0.75rem;">Sem parcelas cadastradas</span>`;
+                } else {
+                    pendingInstHtml = `<span style="color:var(--success); font-weight:700;">Em dia</span>`;
                 }
 
                 return `
@@ -1522,17 +1566,24 @@
         if (receivables.length === 0 && storeData.receivables.length === 0) {
             rBody.innerHTML = `<tr><td colspan="7" class="empty-state">Nenhum valor a receber no momento.</td></tr>`;
         } else {
-            rBody.innerHTML = receivables.map(r => `
+            rBody.innerHTML = receivables.map(r => {
+                const pendings = Array.isArray(r.installments)
+                    ? r.installments.filter(i => i.status === 'pendente')
+                    : [];
+                const installmentsLabel = pendings.length > 0 ? `${pendings.length} pendente(s)` : 'A definir';
+                const dueLabel = pendings.length > 0 && pendings[0].date ? pendings[0].date : 'A definir';
+                return `
                 <tr>
                     <td style="font-weight:700;">${escapeHtml(r.name)}</td>
                     <td>${escapeHtml(r.phone || '-')}</td>
                     <td>${escapeHtml(r.email || '-')}</td>
-                    <td style="color:var(--danger); font-weight:800;">R$ ${r.due.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td>
-                    <td>1/1</td>
-                    <td>Dia 10</td>
+                    <td style="color:var(--danger); font-weight:800;">R$ ${(Number(r.due) || 0).toLocaleString('pt-BR', {minimumFractionDigits:2})}</td>
+                    <td>${escapeHtml(installmentsLabel)}</td>
+                    <td>${escapeHtml(dueLabel)}</td>
                     <td><span style="color:var(--warning); font-weight:700;">A Receber</span></td>
                 </tr>
-            `).join('');
+            `;
+            }).join('');
         }
 
         // PAGAR
@@ -1546,8 +1597,8 @@
                     <td>${escapeHtml(p.phone || '-')}</td>
                     <td>${escapeHtml(p.email || '-')}</td>
                     <td style="color:var(--danger); font-weight:800;">R$ ${p.amount.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td>
-                    <td>${escapeHtml(p.installments || '1/1')}</td>
-                    <td>${escapeHtml(p.dueDate || 'Dia 15')}</td>
+                    <td>${escapeHtml(p.installments || 'A definir')}</td>
+                    <td>${escapeHtml(p.dueDate || 'A definir')}</td>
                     <td><span style="color:var(--danger); font-weight:700;">${escapeHtml(p.status || 'Pendente')}</span></td>
                 </tr>
             `).join('');
@@ -1564,7 +1615,7 @@
                 alerts.push({ type: 'warning', text: `💰 A receber de ${r.name}: R$ ${r.due.toFixed(2)}` });
             });
             storeData.payables.forEach(p => {
-                alerts.push({ type: 'danger', text: `🚨 Conta a pagar (${p.supplier || p.name}): R$ ${p.amount.toFixed(2)} - ${p.dueDate || 'Dia 15'}` });
+                alerts.push({ type: 'danger', text: `🚨 Conta a pagar (${p.supplier || p.name || 'Fornecedor a definir'}): R$ ${(Number(p.amount) || 0).toFixed(2)} - vencimento: ${p.dueDate || 'A definir'}` });
             });
 
             if (alerts.length === 0) {
@@ -1717,6 +1768,71 @@
     function hideUndoToast() {
         const toast = document.getElementById('undo-toast');
         if (toast) toast.style.display = 'none';
+    }
+
+    function exportDataBackup() {
+        const backup = JSON.stringify(storeData, null, 2);
+        const blob = new Blob([backup], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        link.href = url;
+        link.download = `meu-negocio-ia-backup-${yyyy}-${mm}-${dd}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    }
+
+    function importDataBackup(input) {
+        const file = input && input.files && input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const parsed = JSON.parse(String(reader.result || ''));
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                    throw new Error('formato inválido');
+                }
+                const knownKeys = ['userName', 'storeName', 'sales', 'products', 'clients', 'receivables', 'payables'];
+                if (!knownKeys.some(key => Object.prototype.hasOwnProperty.call(parsed, key))) {
+                    throw new Error('arquivo sem dados do Meu Negócio IA');
+                }
+                ['sales', 'products', 'clients', 'receivables', 'payables'].forEach(key => {
+                    if (parsed[key] !== undefined && !Array.isArray(parsed[key])) {
+                        throw new Error(`campo ${key} inválido`);
+                    }
+                });
+                if (parsed.userName !== undefined && typeof parsed.userName !== 'string') throw new Error('nome do usuário inválido');
+                if (parsed.storeName !== undefined && typeof parsed.storeName !== 'string') throw new Error('nome do negócio inválido');
+
+                if (!confirm('Importar este backup vai substituir os dados atuais deste navegador. Deseja continuar?')) return;
+
+                storeData = {
+                    userName: parsed.userName || storeData.userName || 'Manoel',
+                    storeName: parsed.storeName || storeData.storeName || 'M.M.Informatica',
+                    sales: Array.isArray(parsed.sales) ? parsed.sales : [],
+                    products: Array.isArray(parsed.products) ? parsed.products : [],
+                    clients: Array.isArray(parsed.clients) ? parsed.clients : [],
+                    receivables: Array.isArray(parsed.receivables) ? parsed.receivables : [],
+                    payables: Array.isArray(parsed.payables) ? parsed.payables : []
+                };
+                saveStorage();
+                alert('Backup importado com sucesso!');
+            } catch (e) {
+                alert('Não consegui importar esse arquivo. Confira se é um backup JSON válido do Meu Negócio IA. Nenhum dado foi alterado.');
+            } finally {
+                input.value = '';
+            }
+        };
+        reader.onerror = () => {
+            alert('Não consegui ler esse arquivo de backup. Nenhum dado foi alterado.');
+            input.value = '';
+        };
+        reader.readAsText(file);
     }
 
     function resetAllAppData() {
