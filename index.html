@@ -1500,7 +1500,7 @@
         switch (errorCode) {
             case 'not-allowed':
             case 'service-not-allowed':
-                return 'O microfone não foi autorizado. Libere o microfone nas permissões do navegador, ou digite o comando no chat.';
+                return 'O microfone está bloqueado para este app. No Chrome, abra o endereço do app, toque no cadeado ao lado do endereço, depois em Permissões e libere o Microfone. Ou digite o comando no chat.';
             case 'no-speech':
                 return 'Não ouvi nenhuma fala. Chegue um pouco mais perto do celular e tente de novo, ou digite no chat.';
             case 'audio-capture':
@@ -1514,7 +1514,7 @@
         }
     }
 
-    function startVoiceAssistant() {
+    async function startVoiceAssistant() {
         stopSpeaking(); // Não falo por cima de você.
         voiceRecognitionCancelled = false;
         setVoiceModalState(
@@ -1522,6 +1522,19 @@
             'Pode falar, estou ouvindo.',
             'Fale um comando (ex: "Para o João, adiciona uma blusa e um perfume rosa no carrinho"). Se preferir, feche e digite no chat.'
         );
+
+        // Pede a permissão do microfone explicitamente: no app instalado,
+        // o reconhecimento sozinho às vezes falha sem mostrar o pedido.
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                stream.getTracks().forEach(track => track.stop());
+            } catch (e) {
+                showVoiceError(voiceErrorMessage('not-allowed'));
+                return;
+            }
+            if (voiceRecognitionCancelled) return;
+        }
 
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {
