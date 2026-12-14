@@ -3,7 +3,7 @@
 // usuário ou resposta de API é cacheado aqui; os dados ficam no
 // localStorage do aparelho.
 
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const CACHE_NAME = 'meu-negocio-ia-' + CACHE_VERSION;
 
 // Caminhos relativos: funcionam na raiz e em subpasta (GitHub Pages).
@@ -43,6 +43,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Chamadas de IA na nuvem (/api/*) nunca entram no cache.
+  if (url.pathname.includes('/api/')) return;
 
   const isNavigation = request.mode === 'navigate'
     || url.pathname.endsWith('/')

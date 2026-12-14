@@ -27,20 +27,23 @@ mas sem instalação e sem o modo offline do PWA.
 
 Todos os dados (produtos, clientes, vendas, contas) ficam salvos **no
 próprio aparelho**, no `localStorage` do navegador, na chave
-`my_business_ai_data`. Nada é enviado para um servidor.
+`my_business_ai_data`. A única exceção é a IA na nuvem (abaixo): com ela
+ligada, a foto da nota e o texto das respostas são enviados ao Google
+para leitura e voz; com ela desligada, nada sai do aparelho.
 
-Por isso, use o backup: em **Configurações**, **Exportar backup
-(JSON)** baixa um arquivo com todos os dados, e **Importar backup
-(JSON)** restaura esse arquivo em outro navegador ou aparelho. Faça
+Por isso, use o backup: em **Configurações**, **Exportar backup** baixa um arquivo com todos os dados, e **Importar backup** restaura esse arquivo em outro navegador ou aparelho. Faça
 isso antes de trocar de celular ou limpar os dados do navegador,
 porque limpar o navegador apaga os dados do app.
 
 ## Escanear nota ou documento
 
 Toque em **Escanear / Foto** e fotografe a nota. A foto pode estar
-**de lado**: o app tenta ler girando a imagem em outras posições e
-melhorando o contraste, tudo no próprio aparelho (OCR local, sem
-LLM e sem enviar a foto para a nuvem).
+**de lado**. Com a **IA na nuvem** ligada (padrão), a foto é enviada ao
+Gemini, que separa os produtos com quantidade, valor unitário e total —
+na prévia aparece o selo **"Lido com IA na nuvem — confira antes de
+salvar"**. Se a nuvem estiver desligada ou falhar, o app volta sozinho
+para o leitor do aparelho (OCR local, que tenta girar a imagem e
+melhorar o contraste) e avisa o motivo na tela.
 
 Quando reconhece, ele mostra os itens separados por quantidade,
 valor unitário e total, com o total geral. **Confira antes de
@@ -78,10 +81,51 @@ clientes". Diga **"o que você sabe fazer?"** para ouvir exemplos. Se
 o pedido estiver ambíguo ou faltar informação, o app pergunta antes
 de registrar qualquer coisa.
 
-A qualidade e o timbre da voz dependem das vozes instaladas no
-celular/navegador — o app não gera a voz sozinho. Se a voz soar
-robótica, instale uma voz em português nas configurações de
-acessibilidade/texto para voz do Android e escolha ela aqui.
+Com a **IA na nuvem** ligada, a voz é gerada pelo Gemini com timbre
+natural — escolha a voz em **Configurações → IA na nuvem (Gemini)** e
+use **Testar voz da nuvem**. Sem nuvem, vale a voz do aparelho: a
+qualidade depende das vozes instaladas no celular/navegador, e instalar
+uma voz em português nas configurações de acessibilidade/texto para voz
+do Android costuma melhorar bastante.
+
+## IA na nuvem (Gemini + Vercel)
+
+A leitura de nota e a voz natural usam o **Google Gemini** através de
+funções na **Vercel** (`api/ler-nota.js` e `api/voz.js`, neste mesmo
+repositório). A chave da API fica **só na Vercel**, como variável de
+ambiente — ela nunca vai para o código, para o GitHub ou para o celular.
+
+Para ligar (uma vez só):
+
+1. Crie a chave gratuita no Google AI Studio:
+   <https://aistudio.google.com/apikey> (entre com sua conta Google e
+   toque em **Create API key**).
+2. Na Vercel, abra o projeto deste app → **Settings** →
+   **Environment Variables**.
+3. Adicione a variável **`GEMINI_API_KEY`** com o valor da chave,
+   marcada para **Production**, e salve.
+4. Faça um **Redeploy** do projeto (aba **Deployments** → menu do
+   último deploy → **Redeploy**) para a variável entrar em vigor.
+5. Use o app pelo **endereço da Vercel** (`*.vercel.app`): é lá que as
+   funções da nuvem rodam. No GitHub Pages o app continua funcionando,
+   mas só no modo local (leitor e voz do aparelho).
+
+Opcionais, também como variáveis na Vercel, se o Google mudar os nomes
+dos modelos: `GEMINI_MODEL` (padrão `gemini-2.5-flash`) e
+`GEMINI_TTS_MODEL` (padrão `gemini-2.5-flash-preview-tts`).
+
+Cuidados:
+
+- **Nunca cole a chave no código, no GitHub ou em chat.** Se ela vazar,
+  apague a chave no AI Studio e crie outra.
+- No **plano grátis** do Gemini, o Google pode usar o conteúdo enviado
+  (foto da nota e texto falado) para melhorar os produtos dele. Se isso
+  incomodar, desligue a nuvem em **Configurações → IA na nuvem
+  (Gemini)** — o app volta ao leitor e à voz do aparelho.
+- O plano grátis tem **limites de uso** (quota). Se o limite do dia
+  acabar, o app avisa e usa o leitor/voz do aparelho até voltar.
+- Mesmo com IA, **confira os itens na prévia** antes de salvar: nome,
+  quantidade e preço continuam editáveis.
 
 ## Limitações atuais
 
@@ -91,15 +135,19 @@ acessibilidade/texto para voz do Android e escolha ela aqui.
 - O reconhecimento de voz depende do navegador (funciona melhor no
   Chrome) e a leitura de notas (OCR) usa uma biblioteca carregada da
   internet, então precisa de conexão.
-- A "inteligência" da conversa é feita com regras locais no próprio
-  aparelho, sem IA em nuvem nesta versão e sem chave de API: ela
-  entende os comandos previstos e pergunta quando algo está ambíguo,
-  mas não conversa livremente como um chatbot na internet.
+- A "inteligência" da conversa continua feita com regras locais no
+  próprio aparelho: ela entende os comandos previstos e pergunta quando
+  algo está ambíguo, mas não conversa livremente como um chatbot na
+  internet. A nuvem (Gemini) é usada só para ler a foto da nota e gerar
+  a voz.
 - É um PWA, não um app de loja: não está na Play Store/App Store.
 
 ## Arquivos
 
 - `index.html` — o app inteiro (interface e regras).
+- `api/ler-nota.js` e `api/voz.js` — funções da Vercel que chamam o
+  Gemini (leitura da nota e voz); `api/_gemini.js` é o ajudante comum.
+- `.env.example` — exemplo das variáveis de ambiente (sem chave real).
 - `manifest.webmanifest` — dados de instalação do PWA.
 - `service-worker.js` — cache do app para abrir offline.
 - `icon.svg` — ícone do app.

@@ -463,7 +463,7 @@
     <div id="modal-camera" class="modal">
         <div class="modal-box">
             <h3>📷 Escanear Documento ou Produto</h3>
-            <p style="font-size:0.8rem; color:var(--text-sub); margin-top:4px;">Foto da nota — pode estar de lado, eu tento girar e ler os itens.</p>
+            <p style="font-size:0.8rem; color:var(--text-sub); margin-top:4px;">Foto da nota — pode estar de lado. Com a IA na nuvem ligada, ela lê os itens para você conferir; sem nuvem, uso o leitor do aparelho.</p>
 
             <div id="ocr-status-container" style="display:none; margin:16px 0;">
                 <div style="font-size:0.85rem; font-weight:700; color:var(--primary);" id="ocr-progress-text">⏳ IA lendo o texto da imagem...</div>
@@ -813,6 +813,29 @@
                         </div>
 
                         <div style="margin-top:8px; border-top:1px solid var(--border); padding-top:16px;">
+                            <div style="font-size:0.85rem; font-weight:800; margin-bottom:6px;">☁️ IA na nuvem (Gemini)</div>
+                            <p style="font-size:0.78rem; color:var(--text-sub); margin-bottom:12px;">Com a nuvem ligada, a foto da nota e o texto das respostas são enviados ao Google (Gemini) para ler os itens e gerar uma voz natural. A chave fica guardada na Vercel, não neste aparelho. Sem nuvem — ou se ela falhar — o app usa o leitor de foto e a voz do próprio aparelho. A nuvem só funciona no endereço da Vercel; no GitHub Pages o app fica no modo local.</p>
+                            <label style="display:flex; align-items:center; gap:10px; font-size:0.85rem; font-weight:700; margin-bottom:12px; cursor:pointer;">
+                                <input type="checkbox" id="cloud-enabled-toggle" checked onchange="saveCloudEnabled(this.checked)" style="width:20px; height:20px;">
+                                Usar IA na nuvem para ler nota e falar
+                            </label>
+                            <div class="form-group">
+                                <label for="cloud-voice-select">Voz da nuvem:</label>
+                                <select id="cloud-voice-select" class="form-input" onchange="saveCloudVoice(this.value)">
+                                    <option value="Kore">Kore (padrão)</option>
+                                    <option value="Aoede">Aoede</option>
+                                    <option value="Leda">Leda</option>
+                                    <option value="Zephyr">Zephyr</option>
+                                    <option value="Puck">Puck</option>
+                                    <option value="Charon">Charon</option>
+                                    <option value="Fenrir">Fenrir</option>
+                                    <option value="Orus">Orus</option>
+                                </select>
+                            </div>
+                            <button style="width:100%; background:var(--primary); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:800; cursor:pointer; min-height:44px;" onclick="testCloudVoice()">☁️ Testar voz da nuvem</button>
+                        </div>
+
+                        <div style="margin-top:8px; border-top:1px solid var(--border); padding-top:16px;">
                             <div style="font-size:0.85rem; font-weight:800; margin-bottom:6px;">📱 Instalar app</div>
                             <p id="install-app-hint" style="font-size:0.78rem; color:var(--text-sub); margin-bottom:12px;">Instale o Meu Negócio IA na tela inicial para abrir como aplicativo, em tela cheia.</p>
                             <button id="install-app-btn" style="background:var(--success); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:800; cursor:pointer; width:100%; min-height:44px;" onclick="installApp()" disabled>📲 Instalar app</button>
@@ -850,7 +873,9 @@
             voiceEnabled: true,
             voiceURI: "",
             voiceName: "",
-            voiceRate: 0.98
+            voiceRate: 0.98,
+            cloudEnabled: true,
+            cloudVoice: "Kore"
         }
     };
 
@@ -894,6 +919,9 @@
     window.saveVoiceRate = saveVoiceRate;
     window.previewVoiceRate = previewVoiceRate;
     window.testVoice = testVoice;
+    window.saveCloudEnabled = saveCloudEnabled;
+    window.saveCloudVoice = saveCloudVoice;
+    window.testCloudVoice = testCloudVoice;
     window.stopSpeaking = stopSpeaking;
     window.formatTextForSpeech = formatTextForSpeech;
     window.splitSpeechText = splitSpeechText;
@@ -963,15 +991,17 @@
     }
 
     // ---- VOZ: PREFERÊNCIAS, ESCOLHA DA VOZ E TEXTO FALÁVEL ----
-    // A qualidade da voz depende das vozes instaladas no aparelho/navegador.
-    // Aqui só escolhemos a melhor voz pt-BR disponível e preparamos o texto
-    // para soar menos robótico. Nenhum serviço externo é chamado.
+    // Com a nuvem ligada, a voz natural vem do Gemini (api/voz). Sem nuvem,
+    // escolhemos a melhor voz pt-BR do aparelho e preparamos o texto para
+    // soar menos robótico.
     let voiceRecognitionCancelled = false;
     let confirmationVariantIndex = 0;
     let conversationContext = { clientName: null, productNames: [] };
 
+    const CLOUD_VOICES = ['Kore', 'Aoede', 'Puck', 'Charon', 'Fenrir', 'Leda', 'Orus', 'Zephyr'];
+
     function ensureVoiceSettings() {
-        const defaults = { voiceEnabled: true, voiceURI: "", voiceName: "", voiceRate: 0.98 };
+        const defaults = { voiceEnabled: true, voiceURI: "", voiceName: "", voiceRate: 0.98, cloudEnabled: true, cloudVoice: 'Kore' };
         const current = (storeData.settings && typeof storeData.settings === 'object' && !Array.isArray(storeData.settings))
             ? storeData.settings : {};
         const rate = Number(current.voiceRate);
@@ -979,7 +1009,9 @@
             voiceEnabled: current.voiceEnabled !== false,
             voiceURI: typeof current.voiceURI === 'string' ? current.voiceURI : "",
             voiceName: typeof current.voiceName === 'string' ? current.voiceName : "",
-            voiceRate: Number.isFinite(rate) ? Math.min(1.2, Math.max(0.8, rate)) : defaults.voiceRate
+            voiceRate: Number.isFinite(rate) ? Math.min(1.2, Math.max(0.8, rate)) : defaults.voiceRate,
+            cloudEnabled: current.cloudEnabled !== false,
+            cloudVoice: CLOUD_VOICES.includes(current.cloudVoice) ? current.cloudVoice : defaults.cloudVoice
         };
         return storeData.settings;
     }
@@ -1111,6 +1143,22 @@
         }
         if (range) range.value = String(settings.voiceRate);
         if (label) label.innerText = voiceRateLabel(settings.voiceRate);
+        const cloudToggle = document.getElementById('cloud-enabled-toggle');
+        const cloudSelect = document.getElementById('cloud-voice-select');
+        if (cloudToggle) cloudToggle.checked = settings.cloudEnabled;
+        if (cloudSelect) cloudSelect.value = settings.cloudVoice;
+    }
+
+    function saveCloudEnabled(enabled) {
+        ensureVoiceSettings().cloudEnabled = !!enabled;
+        persistVoiceSettings();
+        updateVoiceSettingsUi();
+    }
+
+    function saveCloudVoice(value) {
+        ensureVoiceSettings().cloudVoice = CLOUD_VOICES.includes(value) ? value : 'Kore';
+        persistVoiceSettings();
+        updateVoiceSettingsUi();
     }
 
     function setupVoiceSettings() {
@@ -1163,7 +1211,24 @@
         updateVoiceSettingsUi();
     }
 
+    let cloudAudio = null;
+    let cloudAudioUrl = '';
+    let speechToken = 0;
+
+    function stopCloudAudio() {
+        if (cloudAudio) {
+            try { cloudAudio.pause(); cloudAudio.currentTime = 0; } catch (e) {}
+            cloudAudio = null;
+        }
+        if (cloudAudioUrl) {
+            try { URL.revokeObjectURL(cloudAudioUrl); } catch (e) {}
+            cloudAudioUrl = '';
+        }
+    }
+
     function stopSpeaking() {
+        speechToken += 1; // invalida qualquer fala da nuvem em andamento
+        stopCloudAudio();
         if ('speechSynthesis' in window && typeof window.speechSynthesis.cancel === 'function') {
             window.speechSynthesis.cancel();
         }
@@ -1234,16 +1299,8 @@
             .filter(Boolean);
     }
 
-    function speakVoiceResponse(text, options) {
-        const settings = ensureVoiceSettings();
-        const force = !!(options && options.force);
-        if (!settings.voiceEnabled && !force) return false;
+    function speakLocally(chunks, settings) {
         if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return false;
-
-        const chunks = splitSpeechText(formatTextForSpeech(text));
-        if (!chunks.length) return false;
-
-        stopSpeaking();
         const voice = choosePreferredVoice(getSpeechVoices(), settings);
         chunks.forEach(chunk => {
             const utterance = new SpeechSynthesisUtterance(chunk);
@@ -1256,6 +1313,81 @@
         return true;
     }
 
+    // Agrupa frases em blocos que cabem no limite da voz da nuvem.
+    function groupSpeechChunks(chunks, maxChars) {
+        const groups = [];
+        let current = '';
+        chunks.forEach(chunk => {
+            if (current && (current.length + 1 + chunk.length) > maxChars) {
+                groups.push(current);
+                current = chunk;
+            } else {
+                current = current ? current + ' ' + chunk : chunk;
+            }
+        });
+        if (current) groups.push(current);
+        return groups;
+    }
+
+    async function speakWithCloud(groups, settings, token, onFirstPlay) {
+        for (const group of groups) {
+            if (token !== speechToken) return; // outra fala/parada assumiu
+            const response = await fetch(new URL('api/voz', window.location.href), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: group.slice(0, 600), voice: settings.cloudVoice })
+            });
+            if (!response.ok) {
+                let code = 'http_' + response.status;
+                try { const data = await response.json(); if (data && data.error) code = data.error; } catch (e) {}
+                const err = new Error(code);
+                err.code = code;
+                throw err;
+            }
+            const blob = await response.blob();
+            if (token !== speechToken) return;
+            stopCloudAudio();
+            cloudAudioUrl = URL.createObjectURL(blob);
+            cloudAudio = new Audio(cloudAudioUrl);
+            cloudAudio.playbackRate = settings.voiceRate;
+            if (typeof onFirstPlay === 'function') onFirstPlay();
+            await new Promise((resolve, reject) => {
+                cloudAudio.onended = resolve;
+                cloudAudio.onerror = () => reject(new Error('audio-playback'));
+                const playPromise = cloudAudio.play();
+                if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(reject);
+            });
+            if (token !== speechToken) return;
+            stopCloudAudio();
+        }
+    }
+
+    function speakVoiceResponse(text, options) {
+        const settings = ensureVoiceSettings();
+        const force = !!(options && options.force);
+        if (!settings.voiceEnabled && !force) return false;
+
+        const chunks = splitSpeechText(formatTextForSpeech(text));
+        if (!chunks.length) return false;
+
+        stopSpeaking();
+        const token = speechToken;
+
+        if (settings.cloudEnabled && typeof fetch === 'function' && typeof Audio !== 'undefined') {
+            // Nuvem primeiro (voz natural); se falhar antes de tocar qualquer
+            // áudio, cai para a voz do aparelho sem travar a interface.
+            let playedAny = false;
+            speakWithCloud(groupSpeechChunks(chunks, 550), settings, token, () => { playedAny = true; })
+                .catch(() => {
+                    if (token !== speechToken) return;
+                    stopCloudAudio();
+                    if (!playedAny) speakLocally(chunks, settings);
+                });
+            return true;
+        }
+        return speakLocally(chunks, settings);
+    }
+
     function testVoice() {
         const name = storeData.userName || 'Manoel';
         speakVoiceResponse(
@@ -1264,6 +1396,24 @@
             `Quer testar? Diga: o que você sabe fazer?`,
             { force: true }
         );
+    }
+
+    async function testCloudVoice() {
+        const settings = ensureVoiceSettings();
+        const name = storeData.userName || 'Manoel';
+        const text = `Olá, ${name}! Esta é a voz da nuvem do seu assistente. ` +
+            `Se você vender algo por R$ 123,45, eu confirmo assim, com voz natural.`;
+        const chunks = splitSpeechText(formatTextForSpeech(text));
+        stopSpeaking();
+        const token = speechToken;
+        try {
+            await speakWithCloud(groupSpeechChunks(chunks, 550), settings, token);
+        } catch (e) {
+            if (token !== speechToken) return;
+            stopCloudAudio();
+            alert('Não consegui usar a voz da nuvem agora (ela só funciona no endereço da Vercel, com a chave configurada). Vou falar com a voz do aparelho.');
+            speakLocally(chunks, settings);
+        }
     }
 
     // ---- RECONHECIMENTO DE VOZ ----
@@ -1705,12 +1855,17 @@
         statusContainer.style.display = 'none';
         statusContainer.querySelectorAll('details').forEach(d => d.remove());
         document.getElementById('ocr-result-card').style.display = 'none';
+        lastOCRSource = 'local';
+        lastOCRNotice = '';
     }
 
     // ---- OCR LOCAL (Tesseract.js): rotação automática + variantes de imagem ----
-    // Sem LLM/nuvem: tudo roda no aparelho. Se não reconhecer itens com
-    // preço, nada é criado — a prévia sempre pede confirmação antes de salvar.
+    // Reserva quando a nuvem está desligada/indisponível: roda no aparelho.
+    // Se não reconhecer itens com preço, nada é criado — a prévia sempre
+    // pede confirmação antes de salvar.
     let lastOCRRawText = '';
+    let lastOCRSource = 'local'; // 'cloud' | 'local'
+    let lastOCRNotice = ''; // aviso discreto (ex.: nuvem falhou, leitor local usado)
 
     function setOCRProgress(message) {
         const statusContainer = document.getElementById('ocr-status-container');
@@ -2300,6 +2455,7 @@
     }
 
     function showOCRError(message, rawText) {
+        if (lastOCRNotice && !message.includes(lastOCRNotice)) message = lastOCRNotice + ' ' + message;
         tempOCRItems = [];
         lastOCRRawText = rawText || '';
         const resultCard = document.getElementById('ocr-result-card');
@@ -2321,15 +2477,89 @@
         }
     }
 
+    // ---- LEITURA NA NUVEM (Gemini via função na Vercel) ----
+    // A foto vai redimensionada/comprimida para /api/ler-nota (caminho
+    // relativo: funciona na Vercel; no GitHub Pages a chamada falha e o app
+    // cai para o OCR local). A chave nunca passa pelo aparelho.
+    function makeCloudImagePayload(img) {
+        const srcW = img.naturalWidth || img.width;
+        const srcH = img.naturalHeight || img.height;
+        const longest = Math.max(srcW, srcH);
+        const scale = longest > 1600 ? 1600 / longest : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(srcW * scale));
+        canvas.height = Math.max(1, Math.round(srcH * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+        return { imageBase64: dataUrl.split(',')[1] || '', mimeType: 'image/jpeg' };
+    }
+
+    function cloudFallbackNotice(code) {
+        if (code === 'nuvem_nao_configurada') return 'Nuvem não configurada ainda, usando o leitor do aparelho.';
+        if (code === 'quota_excedida' || code === 'muitas_requisicoes') return 'Limite da nuvem atingido por agora, usando o leitor do aparelho.';
+        if (code === 'sem_itens') return 'A IA na nuvem não achou itens nessa foto, tentando o leitor do aparelho.';
+        return 'Nuvem indisponível neste endereço, usando o leitor do aparelho.';
+    }
+
+    async function readInvoiceWithCloud(img) {
+        const payload = makeCloudImagePayload(img);
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 45000) : null;
+        let response;
+        try {
+            response = await fetch(new URL('api/ler-nota', window.location.href), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: controller ? controller.signal : undefined
+            });
+        } finally {
+            if (timer) clearTimeout(timer);
+        }
+        if (!response.ok) {
+            let code = 'http_' + response.status;
+            try { const data = await response.json(); if (data && data.error) code = data.error; } catch (e) {}
+            const err = new Error(code);
+            err.code = code;
+            throw err;
+        }
+        const data = await response.json();
+        const rawItems = data && Array.isArray(data.items) ? data.items : [];
+        const items = rawItems.map(item => {
+            const name = String((item && item.name) || '').trim();
+            const qty = Math.max(1, Math.trunc(Number(item && item.quantity) || 1));
+            const unitPrice = Math.max(0, Math.round((Number(item && item.unitPrice) || 0) * 100) / 100);
+            const totalPrice = Math.max(0, Math.round((Number(item && item.totalPrice) || qty * unitPrice) * 100) / 100);
+            const categories = ['Informática & Cabos', 'Eletrônicos & Inversores', 'Ferramentas & Acessórios',
+                'Vestuário & Camisas', 'Calças & Moda', 'Cosméticos & Perfumaria'];
+            return {
+                name,
+                qty,
+                unitPrice,
+                totalPrice,
+                category: categories.includes(item && item.category) ? item.category : categorizeOCRProduct(name),
+                validated: true,
+                needsReview: !!(item && item.needsReview),
+                reviewNote: String((item && item.reviewNote) || '')
+            };
+        }).filter(item => item.name && (item.unitPrice > 0 || item.totalPrice > 0));
+        if (!items.length) {
+            const err = new Error('sem_itens');
+            err.code = 'sem_itens';
+            throw err;
+        }
+        return items;
+    }
+
     async function processImageOCR(input) {
         if (!input.files || !input.files[0]) return;
         const file = input.files[0];
         openCameraScanner();
-        setOCRProgress('⏳ Lendo a nota... preparando a foto.');
-        if (typeof Tesseract === 'undefined') {
-            showOCRError('⚠️ Não consegui ler a foto: a leitura de texto está indisponível (precisa de internet para carregar). Nenhum produto ou conta foi criado.');
-            return;
-        }
+        lastOCRSource = 'local';
+        lastOCRNotice = '';
         let img;
         try {
             img = await loadImageFromFile(file);
@@ -2338,6 +2568,31 @@
             return;
         }
 
+        const settings = ensureVoiceSettings();
+        if (settings.cloudEnabled && typeof fetch === 'function') {
+            setOCRProgress('☁️ Lendo a nota com IA...');
+            try {
+                tempOCRItems = await readInvoiceWithCloud(img);
+                lastOCRSource = 'cloud';
+                lastOCRRawText = '';
+                const statusContainer = document.getElementById('ocr-status-container');
+                if (statusContainer) statusContainer.style.display = 'none';
+                renderOCRPreviewList();
+                document.getElementById('ocr-result-card').style.display = 'block';
+                return;
+            } catch (e) {
+                lastOCRNotice = cloudFallbackNotice(e && e.code);
+            }
+        }
+        await processImageOCRLocal(img);
+    }
+
+    async function processImageOCRLocal(img) {
+        setOCRProgress((lastOCRNotice ? lastOCRNotice + ' ' : '') + '⏳ Lendo a nota... preparando a foto.');
+        if (typeof Tesseract === 'undefined') {
+            showOCRError('⚠️ Não consegui ler a foto: a leitura de texto está indisponível (precisa de internet para carregar). Nenhum produto ou conta foi criado.');
+            return;
+        }
         // Estratégia para não demorar: descobre a orientação com a variante
         // cinza/contraste parando cedo num resultado forte; só refina com a
         // variante binarizada se o melhor resultado ainda estiver fraco.
@@ -2435,7 +2690,10 @@
     function renderOCRPreviewList() {
         const container = document.getElementById('ocr-parsed-list');
         const grandTotal = tempOCRItems.reduce((acc, i) => acc + (Number(i.totalPrice) || 0), 0);
-        container.innerHTML = `<strong style="font-size:0.9rem;">📦 ${tempOCRItems.length} ${tempOCRItems.length === 1 ? 'produto reconhecido' : 'produtos reconhecidos'} na nota:</strong><br><span style="font-size:0.75rem; color:var(--text-sub);">Confira nome, quantidade e preço de cada item — dá para corrigir ou remover antes de confirmar. Ao salvar no estoque, o preço de venda inicial será igual ao custo lido.</span><br><br>` +
+        const sourceBadge = lastOCRSource === 'cloud'
+            ? `<div style="font-size:0.75rem; font-weight:800; color:var(--primary); margin-bottom:8px;">☁️ Lido com IA na nuvem — confira antes de salvar</div>`
+            : (lastOCRNotice ? `<div style="font-size:0.75rem; font-weight:700; color:var(--text-sub); margin-bottom:8px;">${escapeHtml(lastOCRNotice)}</div>` : '');
+        container.innerHTML = sourceBadge + `<strong style="font-size:0.9rem;">📦 ${tempOCRItems.length} ${tempOCRItems.length === 1 ? 'produto reconhecido' : 'produtos reconhecidos'} na nota:</strong><br><span style="font-size:0.75rem; color:var(--text-sub);">Confira nome, quantidade e preço de cada item — dá para corrigir ou remover antes de confirmar. Ao salvar no estoque, o preço de venda inicial será igual ao custo lido.</span><br><br>` +
             tempOCRItems.map((i, idx) => `
                 <div class="ocr-item-row" style="background:var(--bg-card); padding:10px; border-radius:12px; border:1px solid var(--border); margin-bottom:8px;">
                     <div style="display:flex; justify-content:space-between; gap:8px; align-items:center; font-weight:800; color:var(--text-main);">
