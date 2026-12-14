@@ -128,4 +128,7 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
+// Equivalente CommonJS de `export const config = { maxDuration: 60 }`
+// para função Node na Vercel; não quebra require/testes locais.
+module.exports.config = { maxDuration: 60 };
 module.exports._test = { pcmToWav, parseSampleRate, extractAudio, VALID_VOICES, MAX_TEXT_CHARS };

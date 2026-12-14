@@ -3,7 +3,7 @@
 // usuário ou resposta de API é cacheado aqui; os dados ficam no
 // localStorage do aparelho.
 
-const CACHE_VERSION = 'v8';
+const CACHE_VERSION = 'v9';
 const CACHE_NAME = 'meu-negocio-ia-' + CACHE_VERSION;
 
 // Caminhos relativos: funcionam na raiz e em subpasta (GitHub Pages).

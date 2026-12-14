@@ -1336,22 +1336,26 @@
 
     // Traduz o código de erro da nuvem para linguagem simples, para o
     // Manoel (e quem for diagnosticar) saber exatamente o que conferir.
-    function cloudReasonText(code, model) {
+    function cloudReasonText(code, model, httpStatus) {
         const suffix = model ? ' (modelo tentado: ' + model + ')' : '';
+        // No erro genérico, código/HTTP vão junto para não ficar sem pista.
+        const detail = ' (código: ' + (code || 'sem_codigo')
+            + (httpStatus ? ', HTTP ' + httpStatus : '') + ')';
         if (code === 'nuvem_nao_configurada') return 'chave não configurada na Vercel (falta a variável GEMINI_API_KEY em Production, com redeploy depois)';
         if (code === 'chave_recusada') return 'chave recusada pelo Google (confira se a GEMINI_API_KEY na Vercel é a chave do Google AI Studio, sem espaços)';
         if (code === 'sem_permissao') return 'o Google negou permissão para esta chave/projeto usar o Gemini (confira o projeto da chave no Google AI Studio)';
         if (code === 'modelo_invalido') return 'modelo de IA não encontrado ou não aceito pelo Google' + suffix;
         if (code === 'quota_excedida') return 'limite gratuito do Gemini atingido por agora (tente de novo daqui a pouco)';
         if (code === 'muitas_requisicoes') return 'muitas chamadas seguidas (espere um minuto e tente de novo)';
-        if (code === 'rede_indisponivel' || code === 'falha_rede') return 'não consegui falar com o Gemini (rede indisponível ou tempo esgotado)';
+        if (code === 'tempo_esgotado') return 'a leitura na nuvem demorou demais e foi cancelada' + detail;
+        if (code === 'rede_indisponivel' || code === 'falha_rede') return 'não consegui falar com o Gemini (rede indisponível ou tempo esgotado)' + detail;
         if (code === 'sem_itens') return 'a IA na nuvem não achou itens nessa foto';
         if (code === 'resposta_invalida') return 'a IA respondeu algo que não consegui entender';
         if (code === 'payload_grande' || code === 'texto_longo') return 'o envio ficou grande demais para a nuvem';
         if (code === 'origem_nao_permitida') return 'a nuvem só aceita chamada do próprio app neste endereço';
-        if (typeof code === 'string' && code.indexOf('http_404') === 0) return 'função da nuvem não encontrada neste endereço (a nuvem só funciona no endereço da Vercel)';
-        if (typeof code === 'string' && code.indexOf('http_') === 0) return 'a nuvem respondeu com erro ' + code.slice(5) + ' neste endereço';
-        return 'nuvem indisponível neste endereço (a nuvem só funciona no endereço da Vercel, com a chave configurada)';
+        if (typeof code === 'string' && code.indexOf('http_404') === 0) return 'função da nuvem não encontrada neste endereço (a nuvem só funciona no endereço da Vercel)' + detail;
+        if (typeof code === 'string' && code.indexOf('http_') === 0) return 'a nuvem respondeu com erro ' + code.slice(5) + ' neste endereço' + detail;
+        return 'nuvem indisponível neste endereço (a nuvem só funciona no endereço da Vercel, com a chave configurada)' + (code || httpStatus ? detail : '');
     }
 
     async function checkCloudStatus() {
@@ -2550,15 +2554,17 @@
         return { imageBase64: dataUrl.split(',')[1] || '', mimeType: 'image/jpeg' };
     }
 
-    function cloudFallbackNotice(code, model) {
+    function cloudFallbackNotice(code, model, httpStatus) {
         if (code === 'sem_itens') return 'A IA na nuvem não achou itens nessa foto, tentando o leitor do aparelho.';
-        return 'Não consegui usar a nuvem. Motivo: ' + cloudReasonText(code, model) + '. Usando o leitor do aparelho.';
+        return 'Não consegui usar a nuvem. Motivo: ' + cloudReasonText(code, model, httpStatus) + '. Usando o leitor do aparelho.';
     }
 
     async function readInvoiceWithCloud(img) {
         const payload = makeCloudImagePayload(img);
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = controller ? setTimeout(() => controller.abort(), 45000) : null;
+        // 90s: a leitura pode demorar; o caminho curto no servidor é a
+        // proteção principal, isto só evita cancelar cedo demais.
+        const timer = controller ? setTimeout(() => controller.abort(), 90000) : null;
         let response;
         try {
             response = await fetch(new URL('api/ler-nota', window.location.href), {
@@ -2567,6 +2573,11 @@
                 body: JSON.stringify(payload),
                 signal: controller ? controller.signal : undefined
             });
+        } catch (e) {
+            const aborted = e && (e.name === 'AbortError' || e.code === 20);
+            const err = new Error(aborted ? 'tempo_esgotado' : 'falha_rede');
+            err.code = aborted ? 'tempo_esgotado' : 'falha_rede';
+            throw err;
         } finally {
             if (timer) clearTimeout(timer);
         }
@@ -2581,6 +2592,7 @@
             const err = new Error(code);
             err.code = code;
             err.model = model;
+            err.httpStatus = response.status;
             throw err;
         }
         const data = await response.json();
@@ -2638,7 +2650,7 @@
                 document.getElementById('ocr-result-card').style.display = 'block';
                 return;
             } catch (e) {
-                lastOCRNotice = cloudFallbackNotice(e && e.code, e && e.model);
+                lastOCRNotice = cloudFallbackNotice(e && e.code, e && e.model, e && e.httpStatus);
             }
         }
         await processImageOCRLocal(img);

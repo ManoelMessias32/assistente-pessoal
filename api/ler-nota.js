@@ -159,8 +159,8 @@ async function handler(req, res) {
   let modelUsed = null;
   let modelDiscovered = false;
   try {
-    // Candidatos fixos primeiro; se todos forem recusados como modelo
-    // inválido, o servidor descobre os modelos que a chave enxerga.
+    // Caminho curto: lista os modelos da chave e gera com o melhor
+    // flash (2 chamadas); cache de instância reduz para 1.
     const call = await callGeminiNoteWithDiscovery(noteModels(), {
       contents: [{
         parts: [
@@ -197,4 +197,7 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
+// Equivalente CommonJS de `export const config = { maxDuration: 60 }`
+// para função Node na Vercel; não quebra require/testes locais.
+module.exports.config = { maxDuration: 60 };
 module.exports._test = { sanitizeItems, cleanName, extractJsonText, PROMPT, RESPONSE_SCHEMA };
