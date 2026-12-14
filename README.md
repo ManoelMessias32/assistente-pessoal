@@ -35,6 +35,28 @@ Por isso, use o backup: em **Configurações**, **Exportar backup
 isso antes de trocar de celular ou limpar os dados do navegador,
 porque limpar o navegador apaga os dados do app.
 
+## Voz e conversa
+
+Em **Configurações → Voz do assistente** você pode:
+
+- ligar ou desligar as respostas faladas;
+- escolher a voz em português (pt-BR) entre as instaladas no
+  aparelho, ou deixar em **Automática** para o app escolher a mais
+  natural disponível;
+- ajustar a velocidade da fala e usar **Testar voz** / **Parar fala**.
+
+Ao falar, o app mostra o que está ouvindo em tempo real. Ele entende
+comandos como "para o João, adiciona o cabo no carrinho", "quanto eu
+vendi?", "quem está me devendo?", "o que tem no estoque?" e "abre
+clientes". Diga **"o que você sabe fazer?"** para ouvir exemplos. Se
+o pedido estiver ambíguo ou faltar informação, o app pergunta antes
+de registrar qualquer coisa.
+
+A qualidade e o timbre da voz dependem das vozes instaladas no
+celular/navegador — o app não gera a voz sozinho. Se a voz soar
+robótica, instale uma voz em português nas configurações de
+acessibilidade/texto para voz do Android e escolha ela aqui.
+
 ## Limitações atuais
 
 - Sem sincronização em nuvem e sem login: cada aparelho tem seus
@@ -43,6 +65,10 @@ porque limpar o navegador apaga os dados do app.
 - O reconhecimento de voz depende do navegador (funciona melhor no
   Chrome) e a leitura de notas (OCR) usa uma biblioteca carregada da
   internet, então precisa de conexão.
+- A "inteligência" da conversa é feita com regras locais no próprio
+  aparelho, sem IA em nuvem nesta versão e sem chave de API: ela
+  entende os comandos previstos e pergunta quando algo está ambíguo,
+  mas não conversa livremente como um chatbot na internet.
 - É um PWA, não um app de loja: não está na Play Store/App Store.
 
 ## Arquivos

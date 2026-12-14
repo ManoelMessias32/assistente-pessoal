@@ -176,7 +176,7 @@
         /* CHATBOT ASSISTENTE DE VOZ SOBE PARA O CENTRO DO APP */
         .section-card-chat { background: var(--bg-card); border: 1px solid var(--border); border-radius: 24px; padding: 20px; box-shadow: var(--shadow); margin-bottom: 20px; display: flex; flex-direction: column; height: 380px; }
         .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 6px; margin-bottom: 16px; }
-        .chat-bubble { max-width: 85%; padding: 12px 16px; border-radius: 18px; font-size: 0.88rem; line-height: 1.45; }
+        .chat-bubble { max-width: 85%; padding: 12px 16px; border-radius: 18px; font-size: 0.88rem; line-height: 1.45; white-space: pre-line; }
         .chat-bubble-ai { background: var(--primary-light); color: var(--primary-dark); align-self: flex-start; border-bottom-left-radius: 4px; font-weight: 600; }
         .chat-bubble-user { background: var(--primary); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
 
@@ -451,9 +451,9 @@
     <div id="modal-voice-listening" class="modal">
         <div class="modal-box">
             <div class="voice-wave-container">🎤</div>
-            <h3 style="font-size:1.2rem; font-weight:800;">Ouvindo seu comando...</h3>
-            <p id="voice-transcript-text" style="font-size:0.95rem; color:var(--primary); font-weight:700; margin:14px 0; min-height:40px;">"Aguardando sua fala..."</p>
-            <p style="font-size:0.75rem; color:var(--text-sub);">Fale um comando (ex: "Para o João adiciona uma blusa e um perfume rosa no carrinho")</p>
+            <h3 id="voice-status-text" style="font-size:1.2rem; font-weight:800;">Ouvindo você...</h3>
+            <p id="voice-transcript-text" style="font-size:0.95rem; color:var(--primary); font-weight:700; margin:14px 0; min-height:40px;">Pode falar, estou ouvindo.</p>
+            <p id="voice-hint-text" style="font-size:0.75rem; color:var(--text-sub);">Fale um comando (ex: "Para o João, adiciona uma blusa e um perfume rosa no carrinho"). Se preferir, feche e digite no chat.</p>
 
             <button class="btn-modal-action btn-modal-cancel" style="margin-top:20px;" onclick="closeModal('modal-voice-listening')">Cancelar</button>
         </div>
@@ -788,6 +788,31 @@
                         </div>
 
                         <div style="margin-top:8px; border-top:1px solid var(--border); padding-top:16px;">
+                            <div style="font-size:0.85rem; font-weight:800; margin-bottom:6px;">🗣️ Voz do assistente</div>
+                            <p style="font-size:0.78rem; color:var(--text-sub); margin-bottom:12px;">Escolha a voz mais natural do seu aparelho e o ritmo da fala. A qualidade depende das vozes instaladas no celular/navegador.</p>
+                            <label style="display:flex; align-items:center; gap:10px; font-size:0.85rem; font-weight:700; margin-bottom:12px; cursor:pointer;">
+                                <input type="checkbox" id="voice-enabled-toggle" checked onchange="saveVoiceEnabled(this.checked)" style="width:20px; height:20px;">
+                                Respostas faladas ligadas
+                            </label>
+                            <div class="form-group">
+                                <label for="voice-select">Voz em português (pt-BR):</label>
+                                <select id="voice-select" class="form-input" onchange="saveVoiceSelection(this.value)">
+                                    <option value="">Automática (melhor voz pt-BR do aparelho)</option>
+                                </select>
+                                <p id="voice-select-hint" style="font-size:0.72rem; color:var(--text-sub); margin-top:6px;">Procurando as vozes do aparelho...</p>
+                            </div>
+                            <div class="form-group">
+                                <label for="voice-rate-range">Velocidade da fala: <span id="voice-rate-label">0,98 (normal)</span></label>
+                                <input type="range" id="voice-rate-range" min="0.8" max="1.2" step="0.01" value="0.98" style="width:100%;" oninput="previewVoiceRate(this.value)" onchange="saveVoiceRate(this.value)">
+                                <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text-muted); font-weight:700;"><span>Mais lenta</span><span>Normal</span><span>Mais rápida</span></div>
+                            </div>
+                            <div style="display:flex; gap:10px;">
+                                <button style="flex:1; background:var(--primary); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:800; cursor:pointer; min-height:44px;" onclick="testVoice()">▶️ Testar voz</button>
+                                <button style="flex:1; background:var(--bg-page); color:var(--text-main); border:1px solid var(--border); padding:12px; border-radius:12px; font-weight:800; cursor:pointer; min-height:44px;" onclick="stopSpeaking()">⏹️ Parar fala</button>
+                            </div>
+                        </div>
+
+                        <div style="margin-top:8px; border-top:1px solid var(--border); padding-top:16px;">
                             <div style="font-size:0.85rem; font-weight:800; margin-bottom:6px;">📱 Instalar app</div>
                             <p id="install-app-hint" style="font-size:0.78rem; color:var(--text-sub); margin-bottom:12px;">Instale o Meu Negócio IA na tela inicial para abrir como aplicativo, em tela cheia.</p>
                             <button id="install-app-btn" style="background:var(--success); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:800; cursor:pointer; width:100%; min-height:44px;" onclick="installApp()" disabled>📲 Instalar app</button>
@@ -820,7 +845,13 @@
         products: [],
         clients: [],
         receivables: [],
-        payables: []
+        payables: [],
+        settings: {
+            voiceEnabled: true,
+            voiceURI: "",
+            voiceName: "",
+            voiceRate: 0.98
+        }
     };
 
     let tempOCRItems = [];
@@ -856,6 +887,15 @@
     window.installApp = installApp;
     window.exportDataBackup = exportDataBackup;
     window.importDataBackup = importDataBackup;
+    window.saveVoiceEnabled = saveVoiceEnabled;
+    window.saveVoiceSelection = saveVoiceSelection;
+    window.saveVoiceRate = saveVoiceRate;
+    window.previewVoiceRate = previewVoiceRate;
+    window.testVoice = testVoice;
+    window.stopSpeaking = stopSpeaking;
+    window.formatTextForSpeech = formatTextForSpeech;
+    window.splitSpeechText = splitSpeechText;
+    window.choosePreferredVoice = choosePreferredVoice;
 
     // ---- INICIALIZAÇÃO ----
     window.addEventListener('DOMContentLoaded', () => {
@@ -863,6 +903,7 @@
         const modalOnboard = document.getElementById('modal-onboarding');
         if (modalOnboard) modalOnboard.classList.remove('active');
         renderDashboard();
+        setupVoiceSettings();
         setupPwaInstall();
         registerServiceWorker();
     });
@@ -877,6 +918,7 @@
         }
         if (!storeData.userName) storeData.userName = "Manoel";
         if (!storeData.storeName) storeData.storeName = "M.M.Informatica";
+        ensureVoiceSettings();
     }
 
     function saveStorage() {
@@ -906,7 +948,7 @@
         saveStorage();
 
         document.getElementById('modal-onboarding').classList.remove('active');
-        speakVoiceResponse(`Cadastro concluído com sucesso, ${uName}! Como posso ajudar a ${sName} hoje?`);
+        speakVoiceResponse(`Pronto, ${uName}! Cadastro feito. Como posso ajudar a ${sName} hoje?`);
     }
 
     // ---- ABRIR CÂMERA / GALERIA DIRETO NO DISPOSITIVO MÓVEL ----
@@ -918,27 +960,361 @@
         }
     }
 
-    // ---- SINTETIZADOR DE VOZ ----
-    function speakVoiceResponse(text) {
-        if ('speechSynthesis' in window) {
-            window.speechSynthesis.cancel();
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'pt-BR';
-            utterance.rate = 1.05;
-            window.speechSynthesis.speak(utterance);
+    // ---- VOZ: PREFERÊNCIAS, ESCOLHA DA VOZ E TEXTO FALÁVEL ----
+    // A qualidade da voz depende das vozes instaladas no aparelho/navegador.
+    // Aqui só escolhemos a melhor voz pt-BR disponível e preparamos o texto
+    // para soar menos robótico. Nenhum serviço externo é chamado.
+    let voiceRecognitionCancelled = false;
+    let confirmationVariantIndex = 0;
+    let conversationContext = { clientName: null, productNames: [] };
+
+    function ensureVoiceSettings() {
+        const defaults = { voiceEnabled: true, voiceURI: "", voiceName: "", voiceRate: 0.98 };
+        const current = (storeData.settings && typeof storeData.settings === 'object' && !Array.isArray(storeData.settings))
+            ? storeData.settings : {};
+        const rate = Number(current.voiceRate);
+        storeData.settings = {
+            voiceEnabled: current.voiceEnabled !== false,
+            voiceURI: typeof current.voiceURI === 'string' ? current.voiceURI : "",
+            voiceName: typeof current.voiceName === 'string' ? current.voiceName : "",
+            voiceRate: Number.isFinite(rate) ? Math.min(1.2, Math.max(0.8, rate)) : defaults.voiceRate
+        };
+        return storeData.settings;
+    }
+
+    function persistVoiceSettings() {
+        ensureVoiceSettings();
+        try { localStorage.setItem('my_business_ai_data', JSON.stringify(storeData)); } catch (e) {}
+    }
+
+    function normalizeText(text) {
+        return String(text || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[?!.,;:]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function formatMoneyDisplay(value) {
+        return `R$ ${(Number(value) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function pickConfirmation() {
+        const options = ["Pronto!", "Feito!", "Boa, registrei aqui.", "Anotado!", "Certinho!"];
+        const picked = options[confirmationVariantIndex % options.length];
+        confirmationVariantIndex += 1;
+        return picked;
+    }
+
+    function replyToUser(text, bubblePrefix) {
+        addChatBubble(`${bubblePrefix ? bubblePrefix + ' ' : ''}${text}`, 'ai');
+        speakVoiceResponse(text);
+    }
+
+    function getSpeechVoices() {
+        if (!('speechSynthesis' in window) || typeof window.speechSynthesis.getVoices !== 'function') return [];
+        try { return window.speechSynthesis.getVoices() || []; } catch (e) { return []; }
+    }
+
+    function isPtBrVoice(voice) {
+        const lang = String((voice && voice.lang) || '').toLowerCase().replace('_', '-');
+        return lang === 'pt-br' || lang.startsWith('pt-br-');
+    }
+
+    function scoreVoice(voice) {
+        const name = normalizeText(voice && voice.name);
+        let score = 0;
+        if (isPtBrVoice(voice)) score += 100;
+        if (/\b(natural|neural|premium|enhanced|online)\b/.test(name)) score += 50;
+        if (name.includes('francisca') || name.includes('antonio')) score += 45;
+        if (name.includes('google')) score += 40;
+        if (name.includes('microsoft')) score += 35;
+        if (voice && voice.localService) score += 5;
+        if (voice && voice.default) score += 3;
+        if (/\b(compact|espeak|festival)\b/.test(name)) score -= 25;
+        return score;
+    }
+
+    function choosePreferredVoice(voices, settings) {
+        const list = Array.isArray(voices) ? voices : getSpeechVoices();
+        const prefs = settings || ensureVoiceSettings();
+        const ptBrVoices = list.filter(isPtBrVoice);
+        if (prefs.voiceURI || prefs.voiceName) {
+            const chosen = ptBrVoices.find(v =>
+                (prefs.voiceURI && v.voiceURI === prefs.voiceURI) ||
+                (prefs.voiceName && v.name === prefs.voiceName));
+            if (chosen) return chosen;
+        }
+        if (!ptBrVoices.length) return null;
+        return ptBrVoices.slice().sort((a, b) => scoreVoice(b) - scoreVoice(a))[0];
+    }
+
+    function voiceRateLabel(rate) {
+        const value = Number(rate) || 0.98;
+        const formatted = value.toFixed(2).replace('.', ',');
+        if (value <= 0.9) return `${formatted} (mais lenta)`;
+        if (value >= 1.08) return `${formatted} (mais rápida)`;
+        return `${formatted} (normal)`;
+    }
+
+    function populateVoiceSelect() {
+        const select = document.getElementById('voice-select');
+        const hint = document.getElementById('voice-select-hint');
+        if (!select) return;
+        const settings = ensureVoiceSettings();
+        const ptBrVoices = getSpeechVoices().filter(isPtBrVoice)
+            .slice().sort((a, b) => scoreVoice(b) - scoreVoice(a));
+
+        select.innerHTML = '';
+        const autoOption = document.createElement('option');
+        autoOption.value = '';
+        autoOption.textContent = 'Automática (melhor voz pt-BR do aparelho)';
+        select.appendChild(autoOption);
+
+        ptBrVoices.forEach(voice => {
+            const option = document.createElement('option');
+            option.value = voice.voiceURI || voice.name;
+            const natural = /\b(natural|neural|premium|enhanced|online)\b/i.test(voice.name || '');
+            option.textContent = `${voice.name} (${voice.lang})${natural ? ' • natural' : ''}`;
+            select.appendChild(option);
+        });
+
+        select.value = settings.voiceURI || '';
+        if (select.value !== (settings.voiceURI || '')) select.value = '';
+
+        if (hint) {
+            if (!('speechSynthesis' in window)) {
+                hint.innerText = 'Este navegador não oferece voz falada. As respostas continuam aparecendo no chat.';
+            } else if (!ptBrVoices.length) {
+                hint.innerText = 'Nenhuma voz pt-BR foi encontrada neste aparelho, então uso a voz padrão dele. Instalar uma voz em português nas configurações do celular costuma melhorar bastante.';
+            } else {
+                const best = choosePreferredVoice(ptBrVoices, { voiceURI: '', voiceName: '' });
+                hint.innerText = `Encontrei ${ptBrVoices.length} ${ptBrVoices.length === 1 ? 'voz' : 'vozes'} em pt-BR. Na automática, uso ${best ? best.name : 'a padrão do aparelho'}.`;
+            }
         }
     }
 
+    function updateVoiceSettingsUi() {
+        const settings = ensureVoiceSettings();
+        const toggle = document.getElementById('voice-enabled-toggle');
+        const select = document.getElementById('voice-select');
+        const range = document.getElementById('voice-rate-range');
+        const label = document.getElementById('voice-rate-label');
+        if (toggle) toggle.checked = settings.voiceEnabled;
+        if (select && select.options && select.options.length > 1) {
+            select.value = settings.voiceURI || '';
+            if (select.value !== (settings.voiceURI || '')) select.value = '';
+        }
+        if (range) range.value = String(settings.voiceRate);
+        if (label) label.innerText = voiceRateLabel(settings.voiceRate);
+    }
+
+    function setupVoiceSettings() {
+        populateVoiceSelect();
+        updateVoiceSettingsUi();
+        if ('speechSynthesis' in window) {
+            // A lista de vozes costuma carregar depois da página.
+            if (typeof window.speechSynthesis.addEventListener === 'function') {
+                window.speechSynthesis.addEventListener('voiceschanged', () => {
+                    populateVoiceSelect();
+                    updateVoiceSettingsUi();
+                });
+            } else {
+                window.speechSynthesis.onvoiceschanged = () => {
+                    populateVoiceSelect();
+                    updateVoiceSettingsUi();
+                };
+            }
+        }
+    }
+
+    function saveVoiceEnabled(enabled) {
+        ensureVoiceSettings().voiceEnabled = !!enabled;
+        persistVoiceSettings();
+        updateVoiceSettingsUi();
+        if (!enabled) stopSpeaking();
+    }
+
+    function saveVoiceSelection(value) {
+        const settings = ensureVoiceSettings();
+        const voice = getSpeechVoices().filter(isPtBrVoice)
+            .find(v => (v.voiceURI || v.name) === value);
+        settings.voiceURI = voice ? (voice.voiceURI || '') : '';
+        settings.voiceName = voice ? (voice.name || '') : '';
+        persistVoiceSettings();
+        populateVoiceSelect();
+        updateVoiceSettingsUi();
+    }
+
+    function previewVoiceRate(value) {
+        const label = document.getElementById('voice-rate-label');
+        if (label) label.innerText = voiceRateLabel(value);
+    }
+
+    function saveVoiceRate(value) {
+        const rate = Number(value);
+        ensureVoiceSettings().voiceRate = Number.isFinite(rate)
+            ? Math.min(1.2, Math.max(0.8, rate)) : 0.98;
+        persistVoiceSettings();
+        updateVoiceSettingsUi();
+    }
+
+    function stopSpeaking() {
+        if ('speechSynthesis' in window && typeof window.speechSynthesis.cancel === 'function') {
+            window.speechSynthesis.cancel();
+        }
+    }
+
+    function moneyToSpeech(integerPart, centsPart) {
+        const reais = parseInt(String(integerPart).replace(/\./g, ''), 10) || 0;
+        const centavos = parseInt(String(centsPart || '0').padEnd(2, '0').slice(0, 2), 10) || 0;
+        const reaisText = reais.toLocaleString('pt-BR');
+        let text = `${reaisText} ${reais === 1 ? 'real' : 'reais'}`;
+        if (centavos > 0) text += ` e ${centavos} ${centavos === 1 ? 'centavo' : 'centavos'}`;
+        return text;
+    }
+
+    // Deixa o texto pronto para ser falado: sem emoji/markdown, valores e
+    // abreviações por extenso, para não soar como "voz de GPS".
+    function formatTextForSpeech(text) {
+        let spoken = String(text || '');
+        spoken = spoken.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+        spoken = spoken.replace(/[*_`#>|]/g, ' ');
+        spoken = spoken.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]/gu, ' ');
+
+        // R$ 50.00 (formato do toFixed) primeiro, para não sobrar ".00".
+        spoken = spoken.replace(/R\$\s*(\d+)\.(\d{2})(?!\d)(?!,)/g,
+            (match, intPart, cents) => moneyToSpeech(intPart, cents));
+        // R$ 1.234,56 | R$ 50,00 | R$ 50
+        spoken = spoken.replace(/R\$\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/g,
+            (match, intPart, cents) => moneyToSpeech(intPart, cents || '0'));
+
+        spoken = spoken.replace(/(\d+(?:[.,]\d+)?)\s*%/g, '$1 por cento');
+        spoken = spoken.replace(/\b1\s*(?:un|und)\b\.?/gi, '1 unidade');
+        spoken = spoken.replace(/\b(\d+)\s*(?:un|und)\b\.?/gi, '$1 unidades');
+        spoken = spoken.replace(/\bqtd\.?\b/gi, 'quantidade');
+        spoken = spoken.replace(/\bex:\s*/gi, 'por exemplo, ');
+        spoken = spoken.replace(/\betc\./gi, 'etcétera');
+        spoken = spoken.replace(/\bSr\./g, 'Senhor');
+        spoken = spoken.replace(/\bSra\./g, 'Senhora');
+        spoken = spoken.replace(/\bDr\./g, 'Doutor');
+        spoken = spoken.replace(/\bDra\./g, 'Doutora');
+        spoken = spoken.replace(/\bobs:\s*/gi, 'observação: ');
+        spoken = spoken.replace(/\bIA\b/g, 'inteligência artificial');
+        spoken = spoken.replace(/([A-Za-zÀ-ÿ])\s*\/\s*([A-Za-zÀ-ÿ])/g, '$1 ou $2');
+        spoken = spoken.replace(/\s\+\s/g, ' e ');
+        // Decimal solto: 2,5 -> 2 vírgula 5 (não confundir com pausa).
+        spoken = spoken.replace(/(\d),(\d)/g, '$1 vírgula $2');
+        spoken = spoken.replace(/\s+/g, ' ').replace(/\s+([.,!?;:])/g, '$1').trim();
+        return spoken;
+    }
+
+    // Quebra em frases para a voz respirar, sem cortar número decimal/milhar.
+    function splitSpeechText(text) {
+        const protectedText = String(text || '').replace(/(\d)\.(\d)/g, '$1\uE000$2');
+        const sentences = protectedText.match(/[^.!?;]+(?:[.!?;]+|$)/g) || [];
+        const chunks = [];
+        sentences.forEach(sentence => {
+            let rest = sentence.trim();
+            while (rest.length > 180) {
+                let cut = rest.lastIndexOf(',', 180);
+                if (cut < 60) cut = rest.lastIndexOf(' ', 180);
+                if (cut < 60) break;
+                chunks.push(rest.slice(0, cut + 1).trim());
+                rest = rest.slice(cut + 1).trim();
+            }
+            if (rest) chunks.push(rest);
+        });
+        return chunks
+            .map(chunk => chunk.replace(/\uE000/g, '.').trim())
+            .filter(Boolean);
+    }
+
+    function speakVoiceResponse(text, options) {
+        const settings = ensureVoiceSettings();
+        const force = !!(options && options.force);
+        if (!settings.voiceEnabled && !force) return false;
+        if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return false;
+
+        const chunks = splitSpeechText(formatTextForSpeech(text));
+        if (!chunks.length) return false;
+
+        stopSpeaking();
+        const voice = choosePreferredVoice(getSpeechVoices(), settings);
+        chunks.forEach(chunk => {
+            const utterance = new SpeechSynthesisUtterance(chunk);
+            utterance.lang = 'pt-BR';
+            utterance.rate = settings.voiceRate;
+            utterance.pitch = 1;
+            if (voice) utterance.voice = voice;
+            window.speechSynthesis.speak(utterance);
+        });
+        return true;
+    }
+
+    function testVoice() {
+        const name = storeData.userName || 'Manoel';
+        speakVoiceResponse(
+            `Olá, ${name}! Eu sou o assistente do seu negócio. ` +
+            `Se você vender algo por R$ 123,45, eu confirmo assim, com calma e sem voz de GPS. ` +
+            `Quer testar? Diga: o que você sabe fazer?`,
+            { force: true }
+        );
+    }
+
     // ---- RECONHECIMENTO DE VOZ ----
+    function setVoiceModalState(status, transcript, hint) {
+        const modal = document.getElementById('modal-voice-listening');
+        const statusEl = document.getElementById('voice-status-text');
+        const transcriptEl = document.getElementById('voice-transcript-text');
+        const hintEl = document.getElementById('voice-hint-text');
+        if (modal) modal.classList.add('active');
+        if (statusEl && status) statusEl.innerText = status;
+        if (transcriptEl && transcript) transcriptEl.innerText = transcript;
+        if (hintEl && hint) hintEl.innerText = hint;
+    }
+
+    function showVoiceError(message) {
+        setVoiceModalState(
+            'Não consegui ouvir',
+            message,
+            'Sem problema: feche esta janela e digite o comando no chat, que eu entendo do mesmo jeito.'
+        );
+        addChatBubble(`🎤 ${message} Se preferir, digite o comando aqui no chat.`, 'ai');
+    }
+
+    function voiceErrorMessage(errorCode) {
+        switch (errorCode) {
+            case 'not-allowed':
+            case 'service-not-allowed':
+                return 'O microfone não foi autorizado. Libere o microfone nas permissões do navegador, ou digite o comando no chat.';
+            case 'no-speech':
+                return 'Não ouvi nenhuma fala. Chegue um pouco mais perto do celular e tente de novo, ou digite no chat.';
+            case 'audio-capture':
+                return 'Não encontrei um microfone funcionando neste aparelho. Você pode digitar o comando no chat.';
+            case 'network':
+                return 'O reconhecimento de voz precisa de internet e a conexão falhou. Tente de novo ou digite no chat.';
+            case 'language-not-supported':
+                return 'Este aparelho não reconhece português por voz. Você pode digitar o comando no chat.';
+            default:
+                return 'Algo deu errado ao ouvir você. Tente de novo ou digite o comando no chat.';
+        }
+    }
+
     function startVoiceAssistant() {
-        document.getElementById('modal-voice-listening').classList.add('active');
-        document.getElementById('voice-transcript-text').innerText = "🎧 Ouvindo seu comando...";
+        stopSpeaking(); // Não falo por cima de você.
+        voiceRecognitionCancelled = false;
+        setVoiceModalState(
+            'Ouvindo você...',
+            'Pode falar, estou ouvindo.',
+            'Fale um comando (ex: "Para o João, adiciona uma blusa e um perfume rosa no carrinho"). Se preferir, feche e digite no chat.'
+        );
 
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {
-            closeModal('modal-voice-listening');
-            const cmd = prompt("🎤 Digite seu comando para a IA:");
-            if (cmd) processAICommand(cmd);
+            showVoiceError('Este navegador não reconhece comandos por voz. No Chrome do Android costuma funcionar.');
             return;
         }
 
@@ -949,88 +1325,209 @@
         const recognition = new SpeechRecognition();
         activeRecognition = recognition;
         recognition.lang = 'pt-BR';
+        recognition.interimResults = true;
+        recognition.continuous = false;
+        recognition.maxAlternatives = 1;
+
+        let finalTranscript = '';
+        let handled = false;
 
         recognition.onresult = (event) => {
-            const transcript = event.results[0][0].transcript;
-            document.getElementById('voice-transcript-text').innerText = `"${transcript}"`;
-            setTimeout(() => {
-                closeModal('modal-voice-listening');
-                processAICommand(transcript);
-            }, 800);
+            let interimTranscript = '';
+            const startIndex = event.resultIndex || 0;
+            for (let i = startIndex; i < event.results.length; i++) {
+                const result = event.results[i];
+                const transcript = result && result[0] ? result[0].transcript : '';
+                if (result && result.isFinal) finalTranscript += transcript;
+                else interimTranscript += transcript;
+            }
+            const heard = (finalTranscript || interimTranscript).trim();
+            if (heard) {
+                setVoiceModalState(
+                    finalTranscript ? 'Entendi!' : 'Ouvindo você...',
+                    `"${heard}"`
+                );
+            }
+            if (finalTranscript.trim() && !handled) {
+                handled = true;
+                const command = finalTranscript.trim();
+                setTimeout(() => {
+                    if (activeRecognition === recognition) activeRecognition = null;
+                    closeModal('modal-voice-listening');
+                    processAICommand(command);
+                }, 600);
+            }
         };
 
-        recognition.onerror = () => {
-            closeModal('modal-voice-listening');
-            const cmd = prompt("🎤 Não consegui ouvir. Digite seu comando:");
-            if (cmd) processAICommand(cmd);
+        recognition.onerror = (event) => {
+            const errorCode = event && event.error ? event.error : '';
+            if (activeRecognition === recognition) activeRecognition = null;
+            if (handled || voiceRecognitionCancelled || errorCode === 'aborted') return;
+            showVoiceError(voiceErrorMessage(errorCode));
         };
 
         recognition.onend = () => {
-            activeRecognition = null;
+            if (activeRecognition === recognition) activeRecognition = null;
         };
 
         try {
             recognition.start();
         } catch (e) {
-            closeModal('modal-voice-listening');
-            const cmd = prompt("🎤 Digite seu comando para a IA:");
-            if (cmd) processAICommand(cmd);
+            if (activeRecognition === recognition) activeRecognition = null;
+            showVoiceError('Não consegui ligar o microfone agora. Tente de novo ou digite o comando no chat.');
         }
     }
 
-    // ---- PROCESSADOR DE COMANDOS INTELIGENTE ----
-    function processAICommand(text) {
-        const lower = text.toLowerCase();
-        addChatBubble(text, 'user');
+    // ---- PROCESSADOR DE COMANDOS (regras locais, sem inventar dados) ----
+    function helpReply() {
+        return [
+            'Posso ajudar com o dia a dia do negócio. Alguns exemplos do que entendo:',
+            '• "Para o João, adiciona o cabo HDMI no carrinho"',
+            '• "Quanto eu vendi?" ou "Quanto vendi hoje?"',
+            '• "Quem está me devendo?"',
+            '• "O que tem no estoque?" ou "O que está acabando?"',
+            '• "Abre clientes", "abre receber", "abre pagar", "abre alertas"',
+            'Também leio foto de nota pelo botão Escanear. Se faltar alguma informação, eu pergunto antes de registrar.'
+        ].join('\n');
+    }
 
-        // 1. Comando de adicionar produtos ao carrinho de um cliente específico
-        // Ex: "Para o João você adiciona o cabo e o inversor"
-        if (lower.includes("para o ") || lower.includes("para a ") || lower.includes("carrinho") || lower.includes("lista de compra") || lower.includes("adiciona") || lower.includes("coloca")) {
+    function openTabFromCommand(normalized) {
+        if (!/\b(abre|abrir|mostra|mostrar|ver|vai para|ir para|volta para)\b/.test(normalized)) return false;
+        const tabs = [
+            ['vendas', /\bvendas?\b/],
+            ['estoque', /\b(estoque|produtos?)\b/],
+            ['clientes', /\bclientes?\b/],
+            ['receber', /\b(receber|recebiveis)\b/],
+            ['pagar', /\b(pagar|pagamentos?)\b/],
+            ['alertas', /\b(alertas?|notificacoes)\b/],
+            ['config', /\b(configuracoes|ajustes|config)\b/],
+            ['assistant', /\b(inicio|assistente|comeco)\b/]
+        ];
+        const labels = {
+            vendas: 'Vendas', estoque: 'Estoque', clientes: 'Clientes',
+            receber: 'Contas a receber', pagar: 'Contas a pagar',
+            alertas: 'Alertas', config: 'Configurações', assistant: 'Assistente'
+        };
+        for (const [tab, pattern] of tabs) {
+            if (pattern.test(normalized)) {
+                showTab(tab);
+                replyToUser(`${pickConfirmation()} Abrindo ${labels[tab]} para você.`);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function processAICommand(text) {
+        const original = String(text || '').trim();
+        if (!original) return;
+        const lower = original.toLowerCase();
+        const normalized = normalizeText(original);
+        addChatBubble(original, 'user');
+
+        // Ajuda
+        if (/\b(ajuda|comandos?|o que voce sabe fazer|o que voce faz|como funciona|o que posso (falar|pedir))\b/.test(normalized)) {
+            replyToUser(helpReply(), '🤖');
+            return;
+        }
+
+        // Memória curta e confiável: último cliente/produtos da conversa.
+        if (/\b(quanto (ele|ela) deve|saldo dele|saldo dela|e ele|e ela)\b/.test(normalized) && conversationContext.clientName) {
+            const client = storeData.clients.find(c =>
+                normalizeText(c.name) === normalizeText(conversationContext.clientName));
+            if (client) {
+                const due = Number(client.due) || 0;
+                replyToUser(due > 0
+                    ? `${client.name} está devendo ${formatMoneyDisplay(due)}. Quer que eu abra Contas a receber?`
+                    : `${client.name} não está devendo nada no momento. Está tudo em dia.`, '💰');
+                return;
+            }
+        }
+        if (/\b(quantos restaram|quanto restou|sobrou quanto|restaram quantos)\b/.test(normalized)
+            && conversationContext.productNames.length) {
+            const parts = conversationContext.productNames.map(name => {
+                const prod = storeData.products.find(p => p.name === name);
+                return prod ? `${prod.name}: ${Math.trunc(Number(prod.stock) || 0)} un` : null;
+            }).filter(Boolean);
+            if (parts.length) {
+                replyToUser(`Do que acabamos de falar, restou assim no estoque: ${parts.join('; ')}.`, '📦');
+                return;
+            }
+        }
+
+        // 1. Adicionar produtos do estoque ao carrinho de um cliente
+        const isCartCommand = /\b(adiciona|adicionar|coloca|colocar|carrinho|lista de compra|vende|vender)\b/.test(normalized);
+        if (isCartCommand) {
             let clientName = null;
-            const matchClient = lower.match(/(?:para o|para a|cliente)\s+([a-záàâãéèêíïóôõöúçñ]+)/i);
-            if (matchClient && matchClient[1] && matchClient[1].length > 1) {
+            const matchClient = lower.match(/(?:para o|para a|pro|pra|cliente)\s+([a-záàâãéèêíïóôõöúçñ]+)/i);
+            if (matchClient && matchClient[1] && matchClient[1].length > 1
+                && !['adiciona', 'coloca', 'vende'].includes(normalizeText(matchClient[1]))) {
                 clientName = matchClient[1].charAt(0).toUpperCase() + matchClient[1].slice(1);
             }
 
-            // Busca produtos individuais no estoque real por palavras-chave
-            let matchedProducts = [];
-            if (storeData.products.length > 0) {
-                storeData.products.forEach(prod => {
-                    const pName = String(prod.name || '').toLowerCase();
-                    const words = pName.split(/[\s\-\.\/]+/).filter(w => w.length > 3);
-                    if (words.some(w => lower.includes(w)) || (pName && lower.includes(pName))) {
-                        matchedProducts.push(prod);
-                    }
+            const stopWords = new Set(['de', 'do', 'da', 'dos', 'das', 'para', 'com', 'sem', 'um', 'uma', 'o', 'a', 'e']);
+            const productWords = (prod) => normalizeText(prod.name)
+                .split(/[\s\-\.\/]+/).filter(w => w.length >= 2 && !stopWords.has(w));
+            const wordOwners = {};
+            storeData.products.forEach(prod => {
+                productWords(prod).forEach(word => {
+                    wordOwners[word] = (wordOwners[word] || 0) + 1;
                 });
+            });
+
+            let matchedProducts = storeData.products.filter(prod => {
+                const pName = normalizeText(prod.name);
+                return (pName && normalized.includes(pName))
+                    || productWords(prod).some(w => new RegExp(`\\b${w}\\b`).test(normalized));
+            });
+            const exactMatches = matchedProducts.filter(prod =>
+                normalizeText(prod.name) && normalized.includes(normalizeText(prod.name)));
+            if (exactMatches.length === 1 && matchedProducts.length > 1) {
+                matchedProducts = exactMatches;
             }
 
             if (matchedProducts.length === 0) {
-                const reply = "Não encontrei esse produto no estoque, então não criei cliente nem venda. Confira o nome falado ou cadastre o produto primeiro na tela de Estoque.";
-                addChatBubble(`⚠️ ${reply}`, 'ai');
-                speakVoiceResponse(reply);
+                replyToUser('Não encontrei esse produto no estoque, então não registrei nada. Confira o nome ou cadastre o produto primeiro. Se quiser, diga: abre estoque.', '⚠️');
                 return;
+            }
+
+            // Ambiguidade: um nome genérico que serve para vários produtos.
+            const hasListSeparator = /,|\b(e|mais)\b/.test(normalized);
+            if (matchedProducts.length > 1 && exactMatches.length === 0 && !hasListSeparator) {
+                const withRareWord = matchedProducts.filter(prod =>
+                    productWords(prod).some(w =>
+                        wordOwners[w] === 1 && new RegExp(`\\b${w}\\b`).test(normalized)));
+                if (withRareWord.length === 1) {
+                    matchedProducts = withRareWord;
+                } else if (withRareWord.length < matchedProducts.length) {
+                    const options = matchedProducts
+                        .map(p => `• ${p.name} — ${formatMoneyDisplay(p.sellPrice)} (${Math.trunc(Number(p.stock) || 0)} un)`)
+                        .join('\n');
+                    replyToUser(
+                        `Achei mais de um produto parecido e não registrei a venda para não errar. Qual deles é?\n${options}\nFale o nome completo, por exemplo: para o cliente, adiciona o nome inteiro do produto.`,
+                        '🤔'
+                    );
+                    return;
+                }
             }
 
             const availableProducts = matchedProducts.filter(prod => Number(prod.stock) > 0);
             const unavailableProducts = matchedProducts.filter(prod => !(Number(prod.stock) > 0));
             if (availableProducts.length === 0) {
-                const reply = `Encontrei ${matchedProducts.map(p => p.name).join(' + ')}, mas está sem estoque. Nenhuma venda foi criada.`;
-                addChatBubble(`⚠️ ${reply}`, 'ai');
-                speakVoiceResponse(reply);
+                replyToUser(`Encontrei ${matchedProducts.map(p => p.name).join(' + ')}, mas está sem estoque. Nenhuma venda foi criada. Quer ver o que tem no estoque?`, '⚠️');
                 return;
             }
 
             if (!clientName) {
-                const reply = "Encontrei o produto no estoque, mas não identifiquei o nome do cliente. Fale de novo dizendo, por exemplo: para o João, adiciona o produto no carrinho.";
-                addChatBubble(`⚠️ ${reply}`, 'ai');
-                speakVoiceResponse(reply);
+                replyToUser('Achei o produto, mas faltou o nome do cliente, então não registrei nada. Fale de novo assim: para o João, adiciona o produto no carrinho.', '🤔');
                 return;
             }
 
             const totalAmount = availableProducts.reduce((acc, prod) => acc + (Number(prod.sellPrice) || 0), 0);
             const itemsStr = availableProducts.map(p => p.name).join(' + ');
 
-            let existingClient = storeData.clients.find(c => c.name.toLowerCase().includes(clientName.toLowerCase()));
+            let existingClient = storeData.clients.find(c =>
+                normalizeText(c.name).includes(normalizeText(clientName)));
             if (!existingClient) {
                 existingClient = { id: generateId(), name: clientName, phone: "-", email: "-", due: totalAmount };
                 storeData.clients.push(existingClient);
@@ -1038,8 +1535,9 @@
                 existingClient.due = (Number(existingClient.due) || 0) + totalAmount;
             }
 
-            // Baixa uma unidade de cada produto vendido, igual à venda manual.
-            availableProducts.forEach(prod => { prod.stock = Math.max(0, Math.trunc(Number(prod.stock) || 0) - 1); });
+            availableProducts.forEach(prod => {
+                prod.stock = Math.max(0, Math.trunc(Number(prod.stock) || 0) - 1);
+            });
 
             storeData.sales.push({
                 id: generateId(),
@@ -1049,49 +1547,113 @@
                 date: formatCurrentDatePtBr(),
                 status: "Pendente (Carrinho)"
             });
+            conversationContext = {
+                clientName: existingClient.name,
+                productNames: availableProducts.map(p => p.name)
+            };
 
             saveStorage();
-            let reply = `${itemsStr} adicionado ao carrinho de ${clientName} no valor total de R$ ${totalAmount.toFixed(2)}!`;
+            const remaining = availableProducts
+                .map(p => `${p.name}: ${Math.trunc(Number(p.stock) || 0)} un`)
+                .join('; ');
+            let reply = `${pickConfirmation()} ${itemsStr} entrou no carrinho de ${clientName}, total de ${formatMoneyDisplay(totalAmount)}. Estoque agora: ${remaining}.`;
             if (unavailableProducts.length > 0) {
                 reply += ` Não incluí ${unavailableProducts.map(p => p.name).join(' + ')} porque está sem estoque.`;
             }
-            addChatBubble(`🛒 ${reply}`, 'ai');
-            speakVoiceResponse(reply);
+            reply += ' Quer conferir em Vendas ou em Contas a receber?';
+            replyToUser(reply, '🛒');
             showTab('vendas');
             return;
         }
 
-        if (lower.includes("abrir vendas") || lower.includes("ver vendas")) {
-            showTab('vendas');
-            const reply = "Abrindo a tela de Vendas!";
-            addChatBubble(reply, 'ai');
-            speakVoiceResponse(reply);
-        } else if (lower.includes("estoque") || lower.includes("produtos")) {
+        // Estoque: perguntas
+        if (/\b(estoque baixo|acabando|quase acabando|faltando)\b/.test(normalized)) {
+            const low = storeData.products.filter(p => (Number(p.stock) || 0) <= 3);
+            replyToUser(low.length
+                ? `Estes produtos estão baixos ou zerados: ${low.map(p => `${p.name} (${Math.trunc(Number(p.stock) || 0)} un)`).join('; ')}. Vale repor quando puder.`
+                : 'Boa notícia: nenhum produto está com estoque baixo agora.', '📦');
             showTab('estoque');
-            const reply = "Abrindo o seu Controle de Estoque!";
-            addChatBubble(reply, 'ai');
-            speakVoiceResponse(reply);
-        } else if (lower.includes("quem me deve") || lower.includes("devedores")) {
-            const debtors = storeData.clients.filter(c => c.due > 0);
-            let reply = "";
-            if (debtors.length === 0) {
-                reply = "Nenhum cliente te deve no momento!";
-            } else {
-                reply = debtors.map(d => `${d.name} te deve R$ ${d.due.toFixed(2)}`).join('. ');
-            }
-            addChatBubble(reply, 'ai');
-            speakVoiceResponse(reply);
-        } else if (lower.includes("quanto vendi") || lower.includes("total de vendas")) {
-            const total = storeData.sales.reduce((acc, s) => acc + s.amount, 0);
-            const reply = `Você vendeu um total de R$ ${total.toLocaleString('pt-BR', {minimumFractionDigits:2})} até agora!`;
-            addChatBubble(reply, 'ai');
-            speakVoiceResponse(reply);
-        } else {
-            const reply = "Não entendi esse comando e nada foi registrado. Tente pedir para abrir vendas/estoque, perguntar quem te deve, quanto vendeu, ou adicionar um produto do estoque ao carrinho de um cliente.";
-            addChatBubble(`⚠️ ${reply}`, 'ai');
-            speakVoiceResponse(reply);
+            return;
         }
+        if (/\b(o que tem|quanto tem|como esta|quantos produtos|meu estoque|no estoque)\b/.test(normalized)
+            && /\b(estoque|produtos?)\b/.test(normalized)) {
+            const totalUnits = storeData.products.reduce((acc, p) => acc + (Math.trunc(Number(p.stock) || 0)), 0);
+            const lowCount = storeData.products.filter(p => (Number(p.stock) || 0) <= 3).length;
+            replyToUser(storeData.products.length
+                ? `Você tem ${storeData.products.length} ${storeData.products.length === 1 ? 'produto cadastrado' : 'produtos cadastrados'}, somando ${totalUnits} un.${lowCount ? ` ${lowCount} ${lowCount === 1 ? 'está' : 'estão'} com estoque baixo.` : ''} Abrindo o Estoque para você conferir.`
+                : 'Seu estoque ainda está vazio. Você pode cadastrar um produto ou escanear uma nota de compra.', '📦');
+            showTab('estoque');
+            return;
+        }
+
+        // Quem deve / contas a receber
+        if (/\b(quanto tenho a receber|total a receber|quanto vao me pagar)\b/.test(normalized)) {
+            const totalDue = storeData.clients.reduce((acc, c) => acc + (Number(c.due) || 0), 0);
+            replyToUser(totalDue > 0
+                ? `No total, você tem ${formatMoneyDisplay(totalDue)} a receber dos clientes. Quer que eu abra Contas a receber?`
+                : 'Você não tem nada a receber no momento. Tudo em dia por aqui.', '💰');
+            return;
+        }
+        if (/\b(quem me deve|quem esta me devendo|quem deve|devedores|me devendo)\b/.test(normalized)) {
+            const debtors = storeData.clients.filter(c => (Number(c.due) || 0) > 0);
+            if (!debtors.length) {
+                replyToUser('Ninguém está te devendo no momento. Contas em dia!', '💰');
+            } else {
+                const totalDue = debtors.reduce((acc, c) => acc + (Number(c.due) || 0), 0);
+                conversationContext.clientName = debtors[0].name;
+                replyToUser(
+                    `${debtors.map(d => `${d.name} deve ${formatMoneyDisplay(d.due)}`).join('. ')}. No total, são ${formatMoneyDisplay(totalDue)} a receber.`,
+                    '💰'
+                );
+            }
+            return;
+        }
+
+        // Contas a pagar
+        if (/\b(quanto tenho a pagar|total a pagar|quanto devo|contas a pagar)\b/.test(normalized)
+            && !/\b(abre|abrir|mostra|ver)\b/.test(normalized)) {
+            const pending = (storeData.payables || []).filter(p =>
+                normalizeText(p.status) !== 'pago' && normalizeText(p.status) !== 'paga');
+            const totalPay = pending.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+            replyToUser(pending.length
+                ? `Você tem ${formatMoneyDisplay(totalPay)} em contas a pagar, em ${pending.length} ${pending.length === 1 ? 'conta' : 'contas'}. Quer que eu abra Contas a pagar?`
+                : 'Você não tem contas a pagar pendentes no momento.', '💵');
+            return;
+        }
+
+        // Total de vendas (geral ou hoje)
+        if (/\b(quanto (eu )?vendi|total de vendas|quanto entrou|vendi quanto)\b/.test(normalized)) {
+            const onlyToday = /\bhoje\b/.test(normalized);
+            const today = formatCurrentDatePtBr();
+            const sales = onlyToday
+                ? storeData.sales.filter(s => s.date === today)
+                : storeData.sales;
+            const total = sales.reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
+            replyToUser(sales.length
+                ? `${onlyToday ? 'Hoje' : 'Até agora'}, você vendeu ${formatMoneyDisplay(total)}, em ${sales.length} ${sales.length === 1 ? 'venda' : 'vendas'}.`
+                : (onlyToday
+                    ? 'Hoje ainda não houve vendas registradas. Quando vender, me fala que eu registro.'
+                    : 'Ainda não há vendas registradas. Quando vender, me fala que eu registro.'), '🛍️');
+            return;
+        }
+
+        // Abrir telas
+        if (openTabFromCommand(normalized)) return;
+
+        // Conversa simples
+        if (/^(oi|ola|bom dia|boa tarde|boa noite)\b/.test(normalized)) {
+            const name = storeData.userName || 'Manoel';
+            replyToUser(`Olá, ${name}! Que bom falar com você. Quer registrar uma venda, conferir o estoque ou ver quem está devendo? Se quiser ideias, diga: o que você sabe fazer?`, '🤖');
+            return;
+        }
+        if (/\b(obrigado|obrigada|valeu)\b/.test(normalized)) {
+            replyToUser('De nada! Estou aqui para ajudar. Precisando de mais alguma coisa do negócio, é só falar.', '🤖');
+            return;
+        }
+
+        replyToUser('Hmm, essa eu não entendi, e não registrei nada para não errar. Tente algo como: "quanto eu vendi?", "quem está me devendo?" ou "para o João, adiciona o cabo no carrinho". Se quiser, diga: o que você sabe fazer?', '🤔');
     }
+
 
     let currentSellingProduct = null;
 
@@ -1130,7 +1692,9 @@
 
         saveStorage();
         closeModal('modal-sell-product');
-        speakVoiceResponse(`${currentSellingProduct.name} vendido para ${clientName} com sucesso!`);
+        const saleReply = `${pickConfirmation()} ${currentSellingProduct.name} vendido para ${clientName} por R$ ${currentSellingProduct.price.toFixed(2)}. Restaram ${prodInStock.stock} un no estoque. Se quiser, diga: abre receber.`;
+        addChatBubble(`🛒 ${saleReply}`, 'ai');
+        speakVoiceResponse(saleReply);
     }
 
     function openCameraScanner() {
@@ -1337,7 +1901,9 @@
         saveStorage();
         closeModal('modal-camera');
         const count = tempOCRItems.length;
-        speakVoiceResponse(`${count} produtos foram adicionados ao seu estoque. O preço de venda ficou igual ao custo lido; ajuste no Estoque se quiser margem.`);
+        const ocrStockReply = `${pickConfirmation()} ${count} ${count === 1 ? 'produto entrou' : 'produtos entraram'} no estoque. O preço de venda ficou igual ao custo lido, então vale conferir e ajustar no Estoque se quiser margem. Quer que eu abra o Estoque? É só dizer: abre estoque.`;
+        addChatBubble(`📦 ${ocrStockReply}`, 'ai');
+        speakVoiceResponse(ocrStockReply);
         showTab('vendas');
     }
 
@@ -1362,7 +1928,9 @@
 
         saveStorage();
         closeModal('modal-camera');
-        speakVoiceResponse(`Conta de R$ ${totalInvoice.toFixed(2)} cadastrada em Contas a Pagar, com fornecedor e vencimento a definir.`);
+        const ocrPayReply = `${pickConfirmation()} Cadastrei R$ ${totalInvoice.toFixed(2)} em Contas a Pagar. Falta só definir fornecedor e vencimento quando você souber.`;
+        addChatBubble(`💵 ${ocrPayReply}`, 'ai');
+        speakVoiceResponse(ocrPayReply);
         showTab('pagar');
     }
 
@@ -1390,7 +1958,9 @@
         storeData.clients.push({ id: generateId(), name, phone: phone || "-", email: email || "-", due: 0 });
         saveStorage();
         closeModal('modal-add-client');
-        speakVoiceResponse(`Cliente ${name} cadastrado com sucesso!`);
+        const clientReply = `${pickConfirmation()} Cliente ${name} cadastrado. Quando vender para ele, é só me falar o produto.`;
+        addChatBubble(`👥 ${clientReply}`, 'ai');
+        speakVoiceResponse(clientReply);
         showTab('clientes');
     }
 
@@ -1419,7 +1989,9 @@
         });
         saveStorage();
         closeModal('modal-add-product');
-        speakVoiceResponse(`Produto ${name} adicionado ao estoque na categoria ${cat}!`);
+        const productReply = `${pickConfirmation()} ${name} entrou no estoque, na categoria ${cat}, com ${qty} un por R$ ${price.toFixed(2)}.`;
+        addChatBubble(`📦 ${productReply}`, 'ai');
+        speakVoiceResponse(productReply);
         showTab('vendas');
     }
 
@@ -1446,6 +2018,7 @@
 
         renderTables();
         renderCategoryCatalog();
+        updateVoiceSettingsUi();
     }
 
     function renderCategoryCatalog() {
@@ -1671,6 +2244,7 @@
         const el = document.getElementById(id);
         if (el) el.classList.remove('active');
         if (id === 'modal-voice-listening' && activeRecognition) {
+            voiceRecognitionCancelled = true;
             try { activeRecognition.abort(); } catch (e) {}
             activeRecognition = null;
         }
@@ -1816,7 +2390,7 @@
                 if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
                     throw new Error('formato inválido');
                 }
-                const knownKeys = ['userName', 'storeName', 'sales', 'products', 'clients', 'receivables', 'payables'];
+                const knownKeys = ['userName', 'storeName', 'sales', 'products', 'clients', 'receivables', 'payables', 'settings'];
                 if (!knownKeys.some(key => Object.prototype.hasOwnProperty.call(parsed, key))) {
                     throw new Error('arquivo sem dados do Meu Negócio IA');
                 }
@@ -1827,6 +2401,7 @@
                 });
                 if (parsed.userName !== undefined && typeof parsed.userName !== 'string') throw new Error('nome do usuário inválido');
                 if (parsed.storeName !== undefined && typeof parsed.storeName !== 'string') throw new Error('nome do negócio inválido');
+                if (parsed.settings !== undefined && (!parsed.settings || typeof parsed.settings !== 'object' || Array.isArray(parsed.settings))) throw new Error('configurações inválidas');
 
                 if (!confirm('Importar este backup vai substituir os dados atuais deste navegador. Deseja continuar?')) return;
 
@@ -1837,8 +2412,11 @@
                     products: Array.isArray(parsed.products) ? parsed.products : [],
                     clients: Array.isArray(parsed.clients) ? parsed.clients : [],
                     receivables: Array.isArray(parsed.receivables) ? parsed.receivables : [],
-                    payables: Array.isArray(parsed.payables) ? parsed.payables : []
+                    payables: Array.isArray(parsed.payables) ? parsed.payables : [],
+                    // Backup antigo, sem settings, continua válido: usa o padrão.
+                    settings: (parsed.settings && typeof parsed.settings === 'object' && !Array.isArray(parsed.settings)) ? parsed.settings : undefined
                 };
+                ensureVoiceSettings();
                 saveStorage();
                 alert('Backup importado com sucesso!');
             } catch (e) {
