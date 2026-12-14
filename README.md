@@ -44,7 +44,7 @@ LLM e sem enviar a foto para a nuvem).
 
 Quando reconhece, ele mostra os itens separados por quantidade,
 valor unitário e total, com o total geral. **Confira antes de
-confirmar**: dá para corrigir quantidade e preço de cada item ou
+confirmar**: dá para corrigir nome, quantidade e preço de cada item ou
 remover um item errado na prévia. Só depois de confirmar é que os
 itens entram no estoque ou em contas a pagar. Se não reconhecer
 itens com preço, nada é criado — e dá para abrir **Ver texto lido
