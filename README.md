@@ -127,6 +127,36 @@ Cuidados:
 - Mesmo com IA, **confira os itens na prévia** antes de salvar: nome,
   quantidade e preço continuam editáveis.
 
+### Se a nuvem não funcionar (diagnóstico)
+
+Em **Configurações → IA na nuvem (Gemini)**, toque em
+**Verificar nuvem**: o app mostra se a chave está configurada na Vercel
+e quais modelos serão usados para nota e voz (a chave em si nunca é
+mostrada). Quando a leitura ou a voz caem para o modo local, o aviso
+agora diz o **motivo**. Os mais comuns:
+
+- **Chave não configurada na Vercel** — falta a variável
+  `GEMINI_API_KEY` em **Settings → Environment Variables**, marcada
+  para **Production**; depois de adicionar, faça **Redeploy**.
+- **Chave recusada pelo Google** — a chave colada está errada,
+  incompleta ou com espaço. Crie outra em
+  <https://aistudio.google.com/apikey>, atualize a variável na Vercel
+  e faça Redeploy. Nunca cole a chave no código ou em chat.
+- **Sem permissão** — a chave é de um projeto sem acesso ao Gemini.
+  Use a chave do projeto criado no Google AI Studio.
+- **Modelo não encontrado** — o Google mudou o nome do modelo. O app
+  tenta automaticamente modelos alternativos; se ainda falhar, ajuste
+  `GEMINI_MODEL` / `GEMINI_TTS_MODEL` na Vercel e faça Redeploy.
+- **Limite gratuito atingido** — a quota grátis do dia/minuto acabou.
+  Espere um pouco; enquanto isso o app usa o leitor e a voz do
+  aparelho.
+- **Função não encontrada neste endereço** — você está no GitHub Pages
+  ou em outro endereço sem as funções. Use o endereço `*.vercel.app`.
+
+Diagnóstico rápido pelo navegador: abrir
+`https://SEU-APP.vercel.app/api/status` mostra
+`chaveConfigurada: true/false` e os modelos — sem revelar a chave.
+
 ## Limitações atuais
 
 - Sem sincronização em nuvem e sem login: cada aparelho tem seus

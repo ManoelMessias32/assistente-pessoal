@@ -833,6 +833,8 @@
                                 </select>
                             </div>
                             <button style="width:100%; background:var(--primary); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:800; cursor:pointer; min-height:44px;" onclick="testCloudVoice()">☁️ Testar voz da nuvem</button>
+                            <button style="width:100%; background:var(--bg-page); color:var(--text-main); border:1px solid var(--border); padding:12px; border-radius:12px; font-weight:800; cursor:pointer; min-height:44px; margin-top:10px;" onclick="checkCloudStatus()">🔎 Verificar nuvem</button>
+                            <p id="cloud-status-result" style="font-size:0.78rem; color:var(--text-sub); margin-top:10px;"></p>
                         </div>
 
                         <div style="margin-top:8px; border-top:1px solid var(--border); padding-top:16px;">
@@ -922,6 +924,8 @@
     window.saveCloudEnabled = saveCloudEnabled;
     window.saveCloudVoice = saveCloudVoice;
     window.testCloudVoice = testCloudVoice;
+    window.checkCloudStatus = checkCloudStatus;
+    window.cloudReasonText = cloudReasonText;
     window.stopSpeaking = stopSpeaking;
     window.formatTextForSpeech = formatTextForSpeech;
     window.splitSpeechText = splitSpeechText;
@@ -1329,6 +1333,49 @@
         return groups;
     }
 
+
+    // Traduz o código de erro da nuvem para linguagem simples, para o
+    // Manoel (e quem for diagnosticar) saber exatamente o que conferir.
+    function cloudReasonText(code, model) {
+        const suffix = model ? ' (modelo tentado: ' + model + ')' : '';
+        if (code === 'nuvem_nao_configurada') return 'chave não configurada na Vercel (falta a variável GEMINI_API_KEY em Production, com redeploy depois)';
+        if (code === 'chave_recusada') return 'chave recusada pelo Google (confira se a GEMINI_API_KEY na Vercel é a chave do Google AI Studio, sem espaços)';
+        if (code === 'sem_permissao') return 'o Google negou permissão para esta chave/projeto usar o Gemini (confira o projeto da chave no Google AI Studio)';
+        if (code === 'modelo_invalido') return 'modelo de IA não encontrado ou não aceito pelo Google' + suffix;
+        if (code === 'quota_excedida') return 'limite gratuito do Gemini atingido por agora (tente de novo daqui a pouco)';
+        if (code === 'muitas_requisicoes') return 'muitas chamadas seguidas (espere um minuto e tente de novo)';
+        if (code === 'rede_indisponivel' || code === 'falha_rede') return 'não consegui falar com o Gemini (rede indisponível ou tempo esgotado)';
+        if (code === 'sem_itens') return 'a IA na nuvem não achou itens nessa foto';
+        if (code === 'resposta_invalida') return 'a IA respondeu algo que não consegui entender';
+        if (code === 'payload_grande' || code === 'texto_longo') return 'o envio ficou grande demais para a nuvem';
+        if (code === 'origem_nao_permitida') return 'a nuvem só aceita chamada do próprio app neste endereço';
+        if (typeof code === 'string' && code.indexOf('http_404') === 0) return 'função da nuvem não encontrada neste endereço (a nuvem só funciona no endereço da Vercel)';
+        if (typeof code === 'string' && code.indexOf('http_') === 0) return 'a nuvem respondeu com erro ' + code.slice(5) + ' neste endereço';
+        return 'nuvem indisponível neste endereço (a nuvem só funciona no endereço da Vercel, com a chave configurada)';
+    }
+
+    async function checkCloudStatus() {
+        const el = document.getElementById('cloud-status-result');
+        if (el) el.innerText = 'Verificando a nuvem...';
+        try {
+            const response = await fetch(new URL('api/status', window.location.href), { method: 'GET' });
+            let data = null;
+            try { data = await response.json(); } catch (e) {}
+            if (!response.ok || !data || data.ok !== true) {
+                const code = (data && data.error) || ('http_' + response.status);
+                if (el) el.innerText = '⚠️ Não consegui verificar a nuvem. Motivo: ' + cloudReasonText(code) + '.';
+                return;
+            }
+            if (el) {
+                el.innerText = data.chaveConfigurada
+                    ? '✅ Chave configurada na Vercel. Modelo da nota: ' + data.modeloNota + '. Modelo da voz: ' + data.modeloVoz + '. Se a leitura ou a voz falharem, o aviso mostra o motivo (chave recusada, limite, modelo...).'
+                    : '⚠️ Chave NÃO configurada na Vercel. Adicione GEMINI_API_KEY em Settings → Environment Variables (Production) e faça Redeploy. Modelos que serão usados: nota ' + data.modeloNota + ', voz ' + data.modeloVoz + '.';
+            }
+        } catch (e) {
+            if (el) el.innerText = '⚠️ Não consegui verificar a nuvem neste endereço. Motivo: ' + cloudReasonText(null) + '.';
+        }
+    }
+
     async function speakWithCloud(groups, settings, token, onFirstPlay) {
         for (const group of groups) {
             if (token !== speechToken) return; // outra fala/parada assumiu
@@ -1339,9 +1386,15 @@
             });
             if (!response.ok) {
                 let code = 'http_' + response.status;
-                try { const data = await response.json(); if (data && data.error) code = data.error; } catch (e) {}
+                let model = '';
+                try {
+                    const data = await response.json();
+                    if (data && data.error) code = data.error;
+                    if (data && data.modeloTentado) model = data.modeloTentado;
+                } catch (e) {}
                 const err = new Error(code);
                 err.code = code;
+                err.model = model;
                 throw err;
             }
             const blob = await response.blob();
@@ -1411,7 +1464,7 @@
         } catch (e) {
             if (token !== speechToken) return;
             stopCloudAudio();
-            alert('Não consegui usar a voz da nuvem agora (ela só funciona no endereço da Vercel, com a chave configurada). Vou falar com a voz do aparelho.');
+            alert('Não consegui usar a voz da nuvem agora. Motivo: ' + cloudReasonText(e && e.code, e && e.model) + '. Vou falar com a voz do aparelho.');
             speakLocally(chunks, settings);
         }
     }
@@ -2497,11 +2550,9 @@
         return { imageBase64: dataUrl.split(',')[1] || '', mimeType: 'image/jpeg' };
     }
 
-    function cloudFallbackNotice(code) {
-        if (code === 'nuvem_nao_configurada') return 'Nuvem não configurada ainda, usando o leitor do aparelho.';
-        if (code === 'quota_excedida' || code === 'muitas_requisicoes') return 'Limite da nuvem atingido por agora, usando o leitor do aparelho.';
+    function cloudFallbackNotice(code, model) {
         if (code === 'sem_itens') return 'A IA na nuvem não achou itens nessa foto, tentando o leitor do aparelho.';
-        return 'Nuvem indisponível neste endereço, usando o leitor do aparelho.';
+        return 'Não consegui usar a nuvem. Motivo: ' + cloudReasonText(code, model) + '. Usando o leitor do aparelho.';
     }
 
     async function readInvoiceWithCloud(img) {
@@ -2521,9 +2572,15 @@
         }
         if (!response.ok) {
             let code = 'http_' + response.status;
-            try { const data = await response.json(); if (data && data.error) code = data.error; } catch (e) {}
+            let model = '';
+            try {
+                const data = await response.json();
+                if (data && data.error) code = data.error;
+                if (data && data.modeloTentado) model = data.modeloTentado;
+            } catch (e) {}
             const err = new Error(code);
             err.code = code;
+            err.model = model;
             throw err;
         }
         const data = await response.json();
@@ -2581,7 +2638,7 @@
                 document.getElementById('ocr-result-card').style.display = 'block';
                 return;
             } catch (e) {
-                lastOCRNotice = cloudFallbackNotice(e && e.code);
+                lastOCRNotice = cloudFallbackNotice(e && e.code, e && e.model);
             }
         }
         await processImageOCRLocal(img);

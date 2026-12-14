@@ -2,7 +2,7 @@
 // separados para a prévia editável do app. Roda só no servidor (Vercel);
 // a chave vem da variável de ambiente GEMINI_API_KEY, nunca do código.
 const {
-  sendJson, sendError, readJsonBody, guardRequest, callGemini, sendGeminiError
+  sendJson, sendError, readJsonBody, guardRequest, callGeminiWithFallback, noteModels, sendGeminiError
 } = require('./_gemini');
 
 const MAX_BODY_BYTES = 4 * 1024 * 1024; // teto da Vercel é ~4,5 MB
@@ -155,10 +155,10 @@ async function handler(req, res) {
       'A foto ficou grande demais para enviar. Tire outra foto ou aproxime menos.');
   }
 
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   let geminiResponse;
+  let modelUsed = null;
   try {
-    geminiResponse = await callGemini(model, {
+    const call = await callGeminiWithFallback(noteModels(), {
       contents: [{
         parts: [
           { text: PROMPT },
@@ -171,6 +171,8 @@ async function handler(req, res) {
         responseSchema: RESPONSE_SCHEMA
       }
     });
+    geminiResponse = call.result;
+    modelUsed = call.model;
   } catch (e) {
     return sendGeminiError(res, e);
   }
@@ -185,7 +187,7 @@ async function handler(req, res) {
 
   const items = sanitizeItems(parsed && parsed.items);
   const totalGeral = round2(items.reduce((acc, item) => acc + item.totalPrice, 0));
-  return sendJson(res, 200, { items, totalGeral, source: 'gemini' });
+  return sendJson(res, 200, { items, totalGeral, source: 'gemini', modeloUsado: modelUsed });
 }
 
 module.exports = handler;

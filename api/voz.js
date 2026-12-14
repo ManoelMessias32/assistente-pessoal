@@ -2,7 +2,7 @@
 // Roda só no servidor (Vercel); a chave vem da variável de ambiente
 // GEMINI_API_KEY, nunca do código.
 const {
-  sendError, readJsonBody, guardRequest, callGemini, sendGeminiError
+  sendError, readJsonBody, guardRequest, callGeminiWithFallback, voiceModels, sendGeminiError
 } = require('./_gemini');
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -85,11 +85,10 @@ async function handler(req, res) {
       'O texto é longo demais para a voz da nuvem (máximo de ' + MAX_TEXT_CHARS + ' caracteres por vez).');
   }
   const voice = VALID_VOICES.includes(body.voice) ? body.voice : DEFAULT_VOICE;
-  const model = process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts';
 
   let geminiResponse;
   try {
-    geminiResponse = await callGemini(model, {
+    const call = await callGeminiWithFallback(voiceModels(), {
       contents: [{
         parts: [{
           text: 'Leia em português brasileiro, com voz natural, clara e amigável, '
@@ -106,6 +105,7 @@ async function handler(req, res) {
         }
       }
     });
+    geminiResponse = call.result;
   } catch (e) {
     return sendGeminiError(res, e);
   }

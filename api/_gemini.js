@@ -3,6 +3,31 @@
 // A chave do Gemini NUNCA fica no código: ela é lida de process.env
 // (variável de ambiente GEMINI_API_KEY configurada no painel da Vercel).
 
+const NOTE_MODEL_FALLBACKS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+const VOICE_MODEL_FALLBACKS = [
+  'gemini-2.5-flash-preview-tts',
+  'gemini-2.5-flash-tts',
+  'gemini-3.1-flash-tts-preview'
+];
+
+function modelList(envValue, fallbacks) {
+  const models = [];
+  const configured = String(envValue || '').trim();
+  if (configured) models.push(configured);
+  for (const model of fallbacks) {
+    if (!models.includes(model)) models.push(model);
+  }
+  return models;
+}
+
+function noteModels() {
+  return modelList(process.env.GEMINI_MODEL, NOTE_MODEL_FALLBACKS);
+}
+
+function voiceModels() {
+  return modelList(process.env.GEMINI_TTS_MODEL, VOICE_MODEL_FALLBACKS);
+}
+
 const RATE_LIMIT_MAX = 20; // requisições por IP por minuto, por rota
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const rateLimitBuckets = new Map();
@@ -121,6 +146,70 @@ function guardRequest(req, res, route) {
   return true;
 }
 
+// Extrai só sinais de classificação do erro do Google. O corpo cru nunca
+// é devolvido ao app (pode conter detalhe interno); só códigos nossos saem.
+function upstreamErrorSignals(data) {
+  const error = (data && data.error) || {};
+  const details = Array.isArray(error.details) ? error.details : [];
+  const reasons = details.map(detail => String((detail && detail.reason) || '')).join(' ');
+  return {
+    message: String(error.message || ''),
+    status: String(error.status || ''),
+    reasons
+  };
+}
+
+function looksLikeModelError(httpStatus, signals) {
+  const text = (signals.message + ' ' + signals.status + ' ' + signals.reasons).toLowerCase();
+  if (/api[_ ]?key.*(invalid|not valid)|api_key_invalid/.test(text)) return false;
+  if (httpStatus === 404) return true;
+  if (httpStatus !== 400) return false;
+  return /model/.test(text)
+    && /(not found|not supported|unsupported|invalid|does not exist|unknown|not available|no longer available)/.test(text);
+}
+
+function classifyGeminiError(httpStatus, model, signals) {
+  const text = (signals.message + ' ' + signals.status + ' ' + signals.reasons).toLowerCase();
+  const err = new Error('gemini-' + httpStatus);
+  err.model = model;
+  err.upstreamStatus = httpStatus;
+
+  if (/api_key_invalid|api key not valid|api key.*invalid|invalid api key/.test(text)
+      || httpStatus === 401) {
+    err.code = 'chave_recusada';
+    err.status = 502;
+    err.userMessage = 'O Google recusou a chave configurada. Confira se a GEMINI_API_KEY na Vercel é a chave criada no Google AI Studio, sem espaços.';
+  } else if (httpStatus === 403) {
+    if (/permission|not enabled|has not been used|service disabled|api.*disabled|access denied|forbidden/.test(text)) {
+      err.code = 'sem_permissao';
+      err.status = 502;
+      err.userMessage = 'A chave existe, mas o Google negou permissão para usar o Gemini neste projeto. Confira o projeto da chave no Google AI Studio.';
+    } else {
+      err.code = 'chave_recusada';
+      err.status = 502;
+      err.userMessage = 'O Google recusou a chave configurada. Confira a GEMINI_API_KEY na Vercel.';
+    }
+  } else if (httpStatus === 429) {
+    err.code = 'quota_excedida';
+    err.status = 429;
+    err.userMessage = 'O limite gratuito do Gemini foi atingido por agora. Tente de novo daqui a pouco.';
+  } else if (looksLikeModelError(httpStatus, signals)) {
+    err.code = 'modelo_invalido';
+    err.status = 502;
+    err.isModelError = true;
+    err.userMessage = 'O modelo do Gemini não foi encontrado ou não é mais aceito (' + model + ').';
+  } else if (httpStatus === 400) {
+    err.code = 'requisicao_recusada';
+    err.status = 502;
+    err.userMessage = 'O Google recusou o pedido enviado ao Gemini. Tente de novo; se repetir, verifique a configuração da nuvem.';
+  } else {
+    err.code = 'gemini_erro';
+    err.status = 502;
+    err.userMessage = 'O Gemini respondeu com erro (' + httpStatus + '). Tente de novo.';
+  }
+  return err;
+}
+
 // Chama o Gemini e traduz os erros para códigos claros, sem vazar a chave
 // nem o corpo cru da resposta do Google.
 async function callGemini(model, payload) {
@@ -137,39 +226,20 @@ async function callGemini(model, payload) {
       body: JSON.stringify(payload)
     });
   } catch (e) {
-    const err = new Error('falha-rede');
-    err.code = 'falha_rede';
+    const err = new Error('rede-indisponivel');
+    err.code = 'rede_indisponivel';
     err.status = 502;
-    err.userMessage = 'Não consegui falar com o Gemini agora (falha de rede).';
+    err.model = model;
+    err.userMessage = 'Não consegui falar com o Gemini agora (rede indisponível ou tempo esgotado).';
     throw err;
   }
 
   if (!response.ok) {
-    let upstreamMessage = '';
+    let signals = { message: '', status: '', reasons: '' };
     try {
-      const data = await response.json();
-      upstreamMessage = (data && data.error && data.error.message) || '';
-    } catch (e) { /* corpo não-JSON: segue sem detalhe */ }
-    const err = new Error('gemini-' + response.status);
-    if (response.status === 429) {
-      err.code = 'quota_excedida';
-      err.status = 429;
-      err.userMessage = 'O limite gratuito do Gemini foi atingido por agora. Tente de novo daqui a pouco.';
-    } else if (response.status === 400 || response.status === 404) {
-      err.code = 'modelo_invalido';
-      err.status = 502;
-      err.userMessage = 'O modelo do Gemini configurado não foi aceito (' + model + '). Confira GEMINI_MODEL/GEMINI_TTS_MODEL na Vercel.';
-    } else if (response.status === 401 || response.status === 403) {
-      err.code = 'chave_recusada';
-      err.status = 502;
-      err.userMessage = 'O Gemini recusou a chave configurada. Confira a GEMINI_API_KEY na Vercel.';
-    } else {
-      err.code = 'gemini_erro';
-      err.status = 502;
-      err.userMessage = 'O Gemini respondeu com erro (' + response.status + '). Tente de novo.';
-    }
-    err.upstreamMessage = upstreamMessage;
-    throw err;
+      signals = upstreamErrorSignals(await response.json());
+    } catch (e) { /* corpo não-JSON: classifica só pelo status HTTP */ }
+    throw classifyGeminiError(response.status, model, signals);
   }
 
   try {
@@ -178,14 +248,51 @@ async function callGemini(model, payload) {
     const err = new Error('resposta-invalida');
     err.code = 'resposta_invalida';
     err.status = 502;
+    err.model = model;
     err.userMessage = 'O Gemini respondeu algo que não consegui entender.';
     throw err;
   }
 }
 
+// Tenta os modelos em ordem, avançando SOMENTE em erro de modelo
+// (nome inválido/não encontrado). Chave recusada, sem permissão, quota e
+// rede param na hora: trocar de modelo não resolveria e só gastaria quota.
+async function callGeminiWithFallback(models, payload) {
+  const tried = [];
+  let lastError = null;
+  for (const model of models) {
+    tried.push(model);
+    try {
+      const result = await callGemini(model, payload);
+      return { result, model, modelsTried: tried };
+    } catch (e) {
+      lastError = e;
+      e.modelsTried = tried.slice();
+      if (!e.isModelError) throw e;
+    }
+  }
+  if (lastError) {
+    lastError.modelsTried = tried.slice();
+    throw lastError;
+  }
+  const err = new Error('modelo-invalido');
+  err.code = 'modelo_invalido';
+  err.status = 502;
+  err.userMessage = 'Nenhum modelo do Gemini está configurado.';
+  throw err;
+}
+
 function sendGeminiError(res, err) {
-  return sendError(res, err.status || 502, err.code || 'gemini_erro',
-    err.userMessage || 'Falha ao falar com o Gemini.');
+  const payload = {
+    error: err.code || 'gemini_erro',
+    message: err.userMessage || 'Falha ao falar com o Gemini.'
+  };
+  // Diagnóstico seguro: nome do modelo não é segredo; a chave nunca sai.
+  if (err.model) payload.modeloTentado = err.model;
+  if (Array.isArray(err.modelsTried) && err.modelsTried.length) {
+    payload.modelosTentados = err.modelsTried;
+  }
+  return sendJson(res, err.status || 502, payload);
 }
 
 module.exports = {
@@ -196,6 +303,11 @@ module.exports = {
   readJsonBody,
   guardRequest,
   callGemini,
+  callGeminiWithFallback,
+  noteModels,
+  voiceModels,
+  classifyGeminiError,
+  looksLikeModelError,
   sendGeminiError,
   _rateLimitBuckets: rateLimitBuckets
 };
