@@ -125,6 +125,17 @@ async function readJsonBody(req, maxBytes) {
 
 // Checagens comuns: método, origem, limite por IP e chave configurada.
 // Retorna true se pode continuar; se false, a resposta já foi enviada.
+// A chave pode ter sido cadastrada na Vercel com o nome em minúsculas
+// (gemini_api_key) — nomes de variável diferenciam maiúsculas, então
+// aceitamos as variações comuns para não obrigar recadastro.
+function getGeminiApiKey() {
+  return process.env.GEMINI_API_KEY
+    || process.env.gemini_api_key
+    || process.env.GOOGLE_API_KEY
+    || process.env.google_api_key
+    || '';
+}
+
 function guardRequest(req, res, route) {
   if (req.method !== 'POST') {
     sendError(res, 405, 'metodo_nao_permitido', 'Use POST para chamar esta função.');
@@ -138,7 +149,7 @@ function guardRequest(req, res, route) {
     sendError(res, 429, 'muitas_requisicoes', 'Muitas chamadas seguidas. Espere um minuto e tente de novo.');
     return false;
   }
-  if (!process.env.GEMINI_API_KEY) {
+  if (!getGeminiApiKey()) {
     sendError(res, 503, 'nuvem_nao_configurada',
       'A IA na nuvem ainda não foi configurada (falta a variável GEMINI_API_KEY na Vercel).');
     return false;
@@ -221,7 +232,7 @@ async function callGemini(model, payload) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-goog-api-key': process.env.GEMINI_API_KEY
+        'x-goog-api-key': getGeminiApiKey()
       },
       body: JSON.stringify(payload)
     });
@@ -296,6 +307,7 @@ function sendGeminiError(res, err) {
 }
 
 module.exports = {
+  getGeminiApiKey,
   sendJson,
   sendError,
   isAllowedOrigin,

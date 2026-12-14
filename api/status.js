@@ -2,7 +2,7 @@
 // modelos serão tentados, SEM revelar a chave nem qualquer trecho dela.
 // GET /api/status → { ok, chaveConfigurada, modeloNota, modeloVoz, ... }
 const {
-  sendJson, sendError, isAllowedOrigin, isRateLimited, noteModels, voiceModels
+  sendJson, sendError, isAllowedOrigin, isRateLimited, noteModels, voiceModels, getGeminiApiKey
 } = require('./_gemini');
 
 function handler(req, res) {
@@ -19,7 +19,7 @@ function handler(req, res) {
   const modelosVoz = voiceModels();
   return sendJson(res, 200, {
     ok: true,
-    chaveConfigurada: Boolean(process.env.GEMINI_API_KEY),
+    chaveConfigurada: Boolean(getGeminiApiKey()),
     modeloNota: modelosNota[0],
     modeloVoz: modelosVoz[0],
     modelosNota,
