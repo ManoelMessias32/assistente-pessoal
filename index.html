@@ -440,6 +440,12 @@
                 <input type="text" id="sell-client-input" class="form-input" placeholder="Ex: João da Silva">
             </div>
 
+            <div class="form-group">
+                <label for="sell-final-price-input">Valor final desta venda (R$):</label>
+                <input type="text" inputmode="decimal" id="sell-final-price-input" class="form-input" placeholder="Ex: 25,00" oninput="updateSellFinalSummary()">
+                <p id="sell-price-summary" style="font-size:0.78rem;color:var(--text-sub);margin-top:6px;">Você pode dar desconto ou acréscimo só nesta venda, sem mudar o preço cadastrado do produto.</p>
+            </div>
+
             <div class="modal-btn-row">
                 <button class="modal-btn modal-btn-cancel" onclick="closeModal('modal-sell-product')">Cancelar</button>
                 <button class="modal-btn modal-btn-confirm" onclick="confirmProductSaleFromModal()">Confirmar Venda</button>
@@ -931,6 +937,11 @@
     window.stopSpeaking = stopSpeaking;
     window.formatTextForSpeech = formatTextForSpeech;
     window.splitSpeechText = splitSpeechText;
+    window.planSpeechGroups = planSpeechGroups;
+    window.speakWithCloud = speakWithCloud;
+    window.updateSellFinalSummary = updateSellFinalSummary;
+    window.parseMoneyInput = parseMoneyInput;
+    window.parseSpokenMoney = parseSpokenMoney;
     window.choosePreferredVoice = choosePreferredVoice;
 
     // ---- INICIALIZAÇÃO ----
@@ -1328,6 +1339,24 @@
         return true;
     }
 
+    // Plano de fala rápido: primeiro trecho curto (primeira frase, no
+    // máximo ~140 caracteres) para a voz começar logo; o restante vai em
+    // blocos maiores, gerados em paralelo enquanto o primeiro toca.
+    function planSpeechGroups(chunks) {
+        if (!chunks.length) return [];
+        let first = chunks[0];
+        let rest = chunks.slice(1);
+        if (first.length > 140) {
+            let cut = first.lastIndexOf(',', 140);
+            if (cut < 50) cut = first.lastIndexOf(' ', 140);
+            if (cut >= 50) {
+                rest = [first.slice(cut + 1).trim()].concat(rest).filter(Boolean);
+                first = first.slice(0, cut + 1).trim();
+            }
+        }
+        return [first].concat(groupSpeechChunks(rest, 400));
+    }
+
     // Agrupa frases em blocos que cabem no limite da voz da nuvem.
     function groupSpeechChunks(chunks, maxChars) {
         const groups = [];
@@ -1383,8 +1412,11 @@
     }
 
     async function speakWithCloud(groups, settings, token, onFirstPlay) {
-        for (const group of groups) {
-            if (token !== speechToken) return; // outra fala/parada assumiu
+        // Prefetch paralelo: dispara a geração de TODOS os trechos de uma
+        // vez e toca em ordem assim que cada um chega. Antes era sequencial
+        // (gerar -> tocar -> gerar...), o que atrasava o começo e criava
+        // pausas entre os trechos.
+        const fetchAudio = async (group) => {
             const response = await fetch(new URL('api/voz', window.location.href), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1392,24 +1424,27 @@
             });
             if (!response.ok) {
                 let code = 'http_' + response.status;
-                let model = '';
                 try {
                     const data = await response.json();
                     if (data && data.error) code = data.error;
-                    if (data && data.modeloTentado) model = data.modeloTentado;
                 } catch (e) {}
                 const err = new Error(code);
                 err.code = code;
-                err.model = model;
                 throw err;
             }
-            const blob = await response.blob();
+            return response.blob();
+        };
+        const pending = groups.map(group => fetchAudio(group));
+        pending.forEach(promise => promise.catch(() => {})); // sem rejeição solta se parar no meio
+        for (let i = 0; i < pending.length; i++) {
+            if (token !== speechToken) return;
+            const blob = await pending[i];
             if (token !== speechToken) return;
             stopCloudAudio();
             cloudAudioUrl = URL.createObjectURL(blob);
             cloudAudio = new Audio(cloudAudioUrl);
             cloudAudio.playbackRate = settings.voiceRate;
-            if (typeof onFirstPlay === 'function') onFirstPlay();
+            if (i === 0 && typeof onFirstPlay === 'function') onFirstPlay();
             await new Promise((resolve, reject) => {
                 cloudAudio.onended = resolve;
                 cloudAudio.onerror = () => reject(new Error('audio-playback'));
@@ -1436,7 +1471,7 @@
             // Nuvem primeiro (voz natural); se falhar antes de tocar qualquer
             // áudio, cai para a voz do aparelho sem travar a interface.
             let playedAny = false;
-            speakWithCloud(groupSpeechChunks(chunks, 550), settings, token, () => { playedAny = true; })
+            speakWithCloud(planSpeechGroups(chunks), settings, token, () => { playedAny = true; })
                 .catch(() => {
                     if (token !== speechToken) return;
                     stopCloudAudio();
@@ -1466,7 +1501,7 @@
         stopSpeaking();
         const token = speechToken;
         try {
-            await speakWithCloud(groupSpeechChunks(chunks, 550), settings, token);
+            await speakWithCloud(planSpeechGroups(chunks), settings, token);
         } catch (e) {
             if (token !== speechToken) return;
             stopCloudAudio();
@@ -1611,6 +1646,7 @@
             '• "Quem está me devendo?"',
             '• "O que tem no estoque?" ou "O que está acabando?"',
             '• "Abre clientes", "abre receber", "abre pagar", "abre alertas"',
+            '• "Muda o preço do cabo HDMI para 25 reais" — ou toque no preço no catálogo/estoque para alterar digitando. Na venda, dá para ajustar o valor final só daquela venda.',
             'Também leio foto de nota pelo botão Escanear e respondo perguntas livres sobre o negócio, como "qual produto vende mais?" ou "o que devo repor primeiro?". Se faltar alguma informação, eu pergunto antes de registrar.'
         ].join('\n');
     }
@@ -1786,6 +1822,55 @@
                 replyToUser(`Do que acabamos de falar, restou assim no estoque: ${parts.join('; ')}.`, '📦');
                 return;
             }
+        }
+
+        // Alterar preço de venda falando/digitando:
+        // "muda o preço do cabo HDMI para 25 reais"
+        const priceCommand = normalized.match(/\b(?:muda|mudar|altera|alterar|troca|trocar|atualiza|atualizar|coloca|colocar|define|definir)\b[^.]*\b(?:preco|valor)\b(?:\s+(?:do|da|de|dos|das))?\s+(.+?)\s+(?:para|por)\s+(.+)$/)
+            || normalized.match(/\b(?:preco|valor)\s+(?:do|da|de)\s+(.+?)\s+(?:para|por)\s+(.+)$/);
+        if (priceCommand) {
+            const mention = priceCommand[1].trim();
+            const newPrice = parseSpokenMoney(priceCommand[2].trim());
+            if (!Number.isFinite(newPrice) || newPrice < 0) {
+                replyToUser('Não entendi o novo valor, então não alterei nada. Fale por exemplo: muda o preço do produto para 25 reais, ou para 7,50.', '🤔');
+                return;
+            }
+            const stopWords = new Set(['de', 'do', 'da', 'dos', 'das', 'para', 'com', 'sem', 'um', 'uma', 'o', 'a', 'e']);
+            const productWords = (prod) => normalizeText(prod.name)
+                .split(/[\s\-\.\/]+/).filter(w => w.length >= 2 && !stopWords.has(w));
+            const wordOwners = {};
+            storeData.products.forEach(prod => productWords(prod).forEach(word => {
+                wordOwners[word] = (wordOwners[word] || 0) + 1;
+            }));
+            let matches = storeData.products.filter(prod => {
+                const pName = normalizeText(prod.name);
+                return (pName && mention.includes(pName))
+                    || (pName && pName.includes(mention))
+                    || productWords(prod).some(w => new RegExp(`\\b${w}\\b`).test(mention));
+            });
+            const exact = matches.filter(prod => normalizeText(prod.name).includes(mention) && mention.length >= 3);
+            if (exact.length === 1) matches = exact;
+            if (matches.length > 1) {
+                const rare = matches.filter(prod => productWords(prod).some(w =>
+                    wordOwners[w] === 1 && new RegExp(`\\b${w}\\b`).test(mention)));
+                if (rare.length === 1) matches = rare;
+            }
+            if (matches.length === 0) {
+                replyToUser(`Não encontrei "${mention}" no estoque, então não alterei preço nenhum. Confira o nome do produto e fale de novo.`, '⚠️');
+                return;
+            }
+            if (matches.length > 1) {
+                const options = matches.map(p => `• ${p.name} — ${formatMoneyDisplay(p.sellPrice)}`).join('\n');
+                replyToUser(`Achei mais de um produto parecido e não alterei nada para não errar. Qual deles você quer mudar para ${formatMoneyDisplay(newPrice)}?\n${options}\nFale o nome completo do produto.`, '🤔');
+                return;
+            }
+            const prod = matches[0];
+            const oldPrice = Number(prod.sellPrice) || 0;
+            prod.sellPrice = newPrice;
+            saveStorage();
+            renderDashboard();
+            replyToUser(`${pickConfirmation()} Preço de venda de ${prod.name} alterado de ${formatMoneyDisplay(oldPrice)} para ${formatMoneyDisplay(newPrice)}.`, '✏️');
+            return;
         }
 
         // 1. Adicionar produtos do estoque ao carrinho de um cliente
@@ -1998,9 +2083,31 @@
             return;
         }
         currentSellingProduct = { id: prodInStock.id, name: prodName, price: Number(prodPrice) || 0 };
-        document.getElementById('sell-modal-info').innerText = `Produto: ${prodName} — R$ ${currentSellingProduct.price.toFixed(2)}`;
+        document.getElementById('sell-modal-info').innerText = `Produto: ${prodName} — preço cadastrado R$ ${currentSellingProduct.price.toFixed(2)}`;
         document.getElementById('sell-client-input').value = "";
+        const finalInput = document.getElementById('sell-final-price-input');
+        if (finalInput) finalInput.value = currentSellingProduct.price.toFixed(2).replace('.', ',');
+        updateSellFinalSummary();
         document.getElementById('modal-sell-product').classList.add('active');
+    }
+
+    function updateSellFinalSummary() {
+        const summary = document.getElementById('sell-price-summary');
+        const input = document.getElementById('sell-final-price-input');
+        if (!summary || !input || !currentSellingProduct) return;
+        const finalPrice = parseMoneyInput(input.value);
+        if (!Number.isFinite(finalPrice) || finalPrice < 0) {
+            summary.innerText = 'Digite um valor válido, por exemplo 25 ou 25,50.';
+            return;
+        }
+        const diff = Math.round((finalPrice - currentSellingProduct.price) * 100) / 100;
+        if (diff === 0) {
+            summary.innerText = `Total desta venda: ${formatMoneyDisplay(finalPrice)} (preço cadastrado).`;
+        } else if (diff < 0) {
+            summary.innerText = `Total desta venda: ${formatMoneyDisplay(finalPrice)} — desconto de ${formatMoneyDisplay(-diff)} só nesta venda. O preço cadastrado continua ${formatMoneyDisplay(currentSellingProduct.price)}.`;
+        } else {
+            summary.innerText = `Total desta venda: ${formatMoneyDisplay(finalPrice)} — acréscimo de ${formatMoneyDisplay(diff)} só nesta venda. O preço cadastrado continua ${formatMoneyDisplay(currentSellingProduct.price)}.`;
+        }
     }
 
     function confirmProductSaleFromModal() {
@@ -2013,20 +2120,29 @@
             return;
         }
         const clientName = document.getElementById('sell-client-input').value.trim() || "Cliente Balcão";
+        const finalInput = document.getElementById('sell-final-price-input');
+        const finalPrice = finalInput ? parseMoneyInput(finalInput.value) : currentSellingProduct.price;
+        if (!Number.isFinite(finalPrice) || finalPrice < 0) {
+            alert('Valor final inválido. Digite por exemplo 25 ou 25,50. A venda não foi registrada.');
+            return;
+        }
 
         prodInStock.stock = Math.max(0, Math.trunc(Number(prodInStock.stock) || 0) - 1);
         storeData.sales.push({
             id: generateId(),
             client: clientName,
             item: currentSellingProduct.name,
-            amount: currentSellingProduct.price,
+            amount: finalPrice,
             date: formatCurrentDatePtBr(),
             status: "Recebido"
         });
 
         saveStorage();
         closeModal('modal-sell-product');
-        const saleReply = `${pickConfirmation()} ${currentSellingProduct.name} vendido para ${clientName} por R$ ${currentSellingProduct.price.toFixed(2)}. Restaram ${prodInStock.stock} un no estoque. Se quiser, diga: abre receber.`;
+        const diff = Math.round((finalPrice - currentSellingProduct.price) * 100) / 100;
+        const diffNote = diff < 0 ? `, com desconto de ${formatMoneyDisplay(-diff)} nesta venda`
+            : (diff > 0 ? `, com acréscimo de ${formatMoneyDisplay(diff)} nesta venda` : '');
+        const saleReply = `${pickConfirmation()} ${currentSellingProduct.name} vendido para ${clientName} por ${formatMoneyDisplay(finalPrice)}${diffNote}. Restaram ${prodInStock.stock} un no estoque. Se quiser, diga: abre receber.`;
         addChatBubble(`🛒 ${saleReply}`, 'ai');
         speakVoiceResponse(saleReply);
     }
@@ -3068,7 +3184,7 @@
                         <div class="product-item-card">
                             <div>
                                 <div class="product-item-name">${escapeHtml(p.name)}</div>
-                                <div class="product-item-price">R$ ${(Number(p.sellPrice) || 0).toFixed(2)}</div>
+                                <button type="button" class="product-item-price" style="background:none;border:none;padding:0;cursor:pointer;text-align:left;font:inherit;" onclick="editProductPrice(${Number(p.id)})" title="Toque para alterar o preço de venda">R$ ${(Number(p.sellPrice) || 0).toFixed(2)} ✏️ <span style="font-size:0.68rem;font-weight:700;color:var(--text-sub);">toque para alterar</span></button>
                                 <div class="product-item-stock">Estoque: <strong>${Math.max(0, Math.trunc(Number(p.stock) || 0))} un</strong></div>
                             </div>
                             <button class="btn-add-cart" onclick="addProductToSaleCartById(${Number(p.id)})">+ Vender para Cliente</button>
@@ -3135,7 +3251,7 @@
                         </select>
                     </td>
                     <td>${Number(p.buyPrice) > 0 ? 'R$ ' + Number(p.buyPrice).toLocaleString('pt-BR', {minimumFractionDigits:2}) : 'Não informado'}</td>
-                    <td><span style="font-weight:800; color:var(--success); cursor:pointer; border-bottom:1px dashed var(--success);" onclick="editProductPrice(${Number(p.id)})" title="Clique para alterar o preço de venda">R$ ${(Number(p.sellPrice) || 0).toLocaleString('pt-BR', {minimumFractionDigits:2})} ✏️</span></td>
+                    <td><span style="font-weight:800; color:var(--success); cursor:pointer; border-bottom:1px dashed var(--success);" onclick="editProductPrice(${Number(p.id)})" title="Toque para alterar o preço de venda">R$ ${(Number(p.sellPrice) || 0).toLocaleString('pt-BR', {minimumFractionDigits:2})} ✏️</span><div style="font-size:0.68rem;color:var(--text-sub);">toque para alterar</div></td>
                     <td style="font-weight:700; color:${Number(p.stock) <= 3 ? 'var(--danger)' : 'var(--success)'};">${Math.max(0, Math.trunc(Number(p.stock) || 0))} unidades</td>
                 </tr>
             `).join('');
@@ -3296,18 +3412,93 @@
     function saveUserName(val) { if (val) { storeData.userName = val; saveStorage(); } }
     function saveStoreName(val) { if (val) { storeData.storeName = val; saveStorage(); } }
 
+    // Aceita "25", "25,50", "7.50", "1.234,56", "R$ 25,00".
+    function parseMoneyInput(value) {
+        let text = String(value ?? '').trim().replace(/r\$/i, '').replace(/\s+/g, '');
+        if (!text) return NaN;
+        if (text.includes(',')) text = text.replace(/\./g, '').replace(',', '.');
+        const parsed = Number(text);
+        return Number.isFinite(parsed) ? Math.round(parsed * 100) / 100 : NaN;
+    }
+
+    // Valor falado: "25", "25 reais", "7,50", "sete e cinquenta",
+    // "vinte e cinco reais", "vinte e cinco e cinquenta centavos".
+    function parseSpokenMoney(text) {
+        const normalized = normalizeText(text);
+        // A normalização troca a vírgula por espaço: "7,50" chega "7 50".
+        const spaced = normalized.match(/^(\d+)\s+(\d{1,2})(?:\s+(?:reais|real))?$/);
+        if (spaced) {
+            const cents = spaced[2].length === 1 ? Number(spaced[2]) * 10 : Number(spaced[2]);
+            return Math.round((Number(spaced[1]) + cents / 100) * 100) / 100;
+        }
+        const numeric = normalized.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:reais|real)?\s*$/)
+            || normalized.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:reais|real)\b/);
+        if (numeric) return parseMoneyInput(numeric[1]);
+        const words = {
+            zero:0, um:1, uma:1, dois:2, duas:2, tres:3, quatro:4, cinco:5, seis:6,
+            sete:7, oito:8, nove:9, dez:10, onze:11, doze:12, treze:13, quatorze:14,
+            catorze:14, quinze:15, dezesseis:16, dezessete:17, dezoito:18, dezenove:19,
+            vinte:20, trinta:30, quarenta:40, cinquenta:50, sessenta:60, setenta:70,
+            oitenta:80, noventa:90, cem:100, cento:100, duzentos:200, trezentos:300,
+            quatrocentos:400, quinhentos:500, mil:1000
+        };
+        const tokens = normalized.replace(/\b(reais|real)\b/g, ' ').split(/\s+/).filter(Boolean);
+        const centavosIdx = tokens.indexOf('centavos') >= 0 ? tokens.indexOf('centavos') : tokens.indexOf('centavo');
+        const parsePart = (list) => {
+            let total = 0; let current = 0; let found = false;
+            list.forEach(token => {
+                if (token === 'e') return;
+                if (!(token in words)) return;
+                found = true;
+                const value = words[token];
+                if (value === 1000) { current = (current || 1) * 1000; total += current; current = 0; }
+                else current += value;
+            });
+            return found ? total + current : NaN;
+        };
+        if (centavosIdx > 0) {
+            // "vinte e cinco e cinquenta centavos": os dois últimos números
+            // antes de centavos podem ser reais+centavos ou só centavos.
+            const before = tokens.slice(0, centavosIdx);
+            const cents = parsePart(before.slice(-1).concat(before.length > 1 && before[before.length-2] === 'e' ? [] : []));
+            const reaisPart = before.slice(0, -1).filter(t => t !== 'e' || true);
+            const reais = parsePart(reaisPart);
+            if (Number.isFinite(cents) && cents < 100) {
+                return Math.round(((Number.isFinite(reais) ? reais : 0) + cents / 100) * 100) / 100;
+            }
+        }
+        // "sete e cinquenta" sem a palavra centavos: último número >= 10
+        // depois de um número pequeno costuma ser os centavos.
+        const numberTokens = tokens.filter(t => t in words);
+        if (numberTokens.length >= 2) {
+            const last = words[numberTokens[numberTokens.length - 1]];
+            const head = parsePart(numberTokens.slice(0, -1));
+            if (last >= 10 && last < 100 && Number.isFinite(head) && head < 1000
+                && numberTokens.length === 2) {
+                return Math.round((head + last / 100) * 100) / 100;
+            }
+        }
+        const value = parsePart(tokens);
+        return Number.isFinite(value) ? value : NaN;
+    }
+
     function editProductPrice(prodId) {
         const prod = storeData.products.find(p => Number(p.id) === Number(prodId));
         if (!prod) return;
-        const newPrice = prompt(`Alterar preço de venda de "${prod.name}":`, prod.sellPrice);
-        if (newPrice !== null) {
-            const parsed = parseFloat(newPrice.replace(',', '.'));
-            if (!isNaN(parsed) && parsed >= 0) {
-                prod.sellPrice = parsed;
-                saveStorage();
-                speakVoiceResponse(`Preço de venda alterado para ${parsed.toFixed(2)} reais!`);
-            }
+        const current = (Number(prod.sellPrice) || 0).toFixed(2).replace('.', ',');
+        const typed = prompt(`Alterar preço de venda de "${prod.name}" (atual: R$ ${current}). Digite o novo valor:`, current);
+        if (typed === null) return;
+        const parsed = parseMoneyInput(typed);
+        if (!Number.isFinite(parsed) || parsed < 0) {
+            alert('Valor inválido. Digite por exemplo 25 ou 25,50. O preço não foi alterado.');
+            return;
         }
+        prod.sellPrice = parsed;
+        saveStorage();
+        renderDashboard();
+        const reply = `Preço de venda de ${prod.name} alterado para ${formatMoneyDisplay(parsed)}.`;
+        addChatBubble(`✏️ ${reply}`, 'ai');
+        speakVoiceResponse(reply);
     }
 
     function updateProductCategory(prodId, newCat) {

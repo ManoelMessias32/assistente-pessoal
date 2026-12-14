@@ -94,6 +94,25 @@ qualidade depende das vozes instaladas no celular/navegador, e instalar
 uma voz em português nas configurações de acessibilidade/texto para voz
 do Android costuma melhorar bastante.
 
+Para a voz da nuvem começar mais rápido, a resposta é dividida em
+trechos: o primeiro é curto e os demais são gerados em paralelo
+enquanto ele toca, sem esperar gerar tudo para começar a falar. Ainda
+assim pode haver um pequeno atraso de rede entre escrever e falar.
+
+## Preços e valor da venda
+
+- **Alterar preço digitando:** toque no preço (✏️ "toque para alterar")
+  no card do catálogo ou na tabela do Estoque e digite o novo valor
+  (ex.: `25` ou `25,50`).
+- **Alterar preço falando:** diga "muda o preço do cabo HDMI para
+  25 reais" ou "altera o valor do keystone para 7,50" (também aceita
+  "sete e cinquenta"). Se houver mais de um produto parecido, o app
+  pergunta qual é antes de alterar.
+- **Valor final de uma venda:** ao tocar em **+ Vender para Cliente**,
+  a janela de conferência tem o campo **Valor final desta venda** —
+  dá para dar desconto ou acréscimo só naquela venda, sem mudar o
+  preço cadastrado do produto.
+
 ## IA na nuvem (Gemini + Vercel)
 
 A leitura de nota, a conversa inteligente e a voz natural usam o
