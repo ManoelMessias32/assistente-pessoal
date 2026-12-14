@@ -50,6 +50,12 @@ itens entram no estoque ou em contas a pagar. Se não reconhecer
 itens com preço, nada é criado — e dá para abrir **Ver texto lido
 na foto** para entender o que foi lido.
 
+Em nota com vários itens, o app só mantém na prévia item cuja conta
+quantidade × unitário fecha ou que é claramente produto: fragmento
+de cabeçalho e valor irrisório (abaixo de R$ 0,50) são descartados
+como lixo de leitura. Recibo simples, com poucos itens, não sofre
+esse corte — item barato isolado continua aparecendo para conferência.
+
 Foto muito torta, escura, com reflexo ou texto cortado pode falhar.
 Nesse caso, tente outra foto com boa luz e a nota inteira visível.
 Como o app pode tentar mais de uma posição, a leitura pode demorar

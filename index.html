@@ -1927,7 +1927,7 @@
         return false;
     }
 
-    function cleanOCRProductName(text) {
+    function cleanOCRProductName(text, knownQty) {
         let name = String(text || '');
         // Remove valores monetários, NCM (8 dígitos), CST/CFOP e códigos soltos.
         name = name.replace(/(?:R\$\s*)?\d{1,3}(?:\.\d{3})+\s*,\s*[0-9OIl]{2,4}\b/g, ' ');
@@ -1939,6 +1939,15 @@
             t = t.replace(/^[a-z](?=[A-ZÀ-Þ])/, '');
             return t;
         }).filter(t => t && !isOCRCodeToken(t));
+        // Quantidade grudada no início: "4 KEYSTONE..." (qtd 4) vira só
+        // "KEYSTONE...". Número puro solto no começo é qtd/código da coluna,
+        // exceto quando é medida ("300 Metros...", "2 Litros..."). Modelo
+        // com letra/ponto (CAT.6, RJ45, 1.4, KP-552, 300M) não é número puro
+        // e fica intacto.
+        const measureWords = /^(metros?|mts?|m|mah|mm|cm|kg|gramas?|ml|litros?|volts?|gb|mb|polegadas?|pol)$/i;
+        while (tokens.length > 1 && /^\d{1,3}$/.test(tokens[0]) && !measureWords.test(tokens[1])) {
+            tokens.shift();
+        }
         // Quantidade/preposição solta no fim (coluna QTD ou descrição cortada).
         const trailingDrop = /^(com|de|da|do|das|dos|e|para|sem)$/i;
         while (tokens.length > 1 && (/^\d{1,3}$/.test(tokens[tokens.length - 1]) || trailingDrop.test(tokens[tokens.length - 1]))) {
@@ -1948,6 +1957,61 @@
         name = tokens.join(' ').replace(/\s+/g, ' ').trim();
         name = name.replace(/^[-–—:;,.]+|[-–—:;,.]+$/g, '').trim();
         return name;
+    }
+
+    // Vocabulário de cabeçalho da nota: palavra assim não prova que o nome
+    // é produto. Ex.: "data ão" (fragmento de "data de emissão") só tem
+    // "data" + fragmento, então não passa como nome de produto.
+    const OCR_HEADER_VOCAB = new Set([
+        'data', 'valor', 'total', 'nota', 'fiscal', 'emissao', 'saida', 'entrada',
+        'quantidade', 'descricao', 'produto', 'servico', 'unitario', 'calculo',
+        'base', 'imposto', 'frete', 'transportador', 'emitente', 'destinatario',
+        'endereco', 'municipio', 'natureza', 'operacao', 'chave', 'acesso',
+        'protocolo', 'danfe', 'documento', 'auxiliar', 'informacoes',
+        'complementares', 'adicionais', 'desconto', 'seguro', 'despesas',
+        'volumes', 'especie', 'marca', 'numeracao', 'codigo', 'unidade'
+    ]);
+    const OCR_PRODUCT_ACRONYMS = new Set(['hdmi', 'usb', 'led', 'ssd', 'hdd', 'pvc', 'mdf', 'rj45', 'cat6']);
+    const OCR_PRODUCT_KEYWORDS = [
+        'cabo', 'fone', 'carregador', 'inversor', 'keystone', 'alicate', 'parafuso',
+        'porca', 'prego', 'blusa', 'camisa', 'calca', 'perfume', 'shampoo', 'creme',
+        'ferramenta', 'lanterna', 'teclado', 'mouse', 'monitor', 'impressora',
+        'papel', 'caneta', 'caderno', 'garrafa', 'copo', 'prato', 'panela',
+        'cadeira', 'mesa', 'sofa', 'cama', 'roupa', 'tenis', 'sapato', 'celular',
+        'tablet', 'notebook', 'computador', 'roteador', 'adaptador', 'conector',
+        'bateria', 'pilha', 'lampada', 'chuveiro', 'torneira', 'tinta', 'cola',
+        'fita', 'caixa', 'saco', 'oleo', 'arroz', 'feijao', 'cafe', 'acucar',
+        'leite', 'carne', 'frango', 'jack', 'bluetooth', 'power', 'bank'
+    ];
+
+    function ocrProductWords(name) {
+        return stripAccentsLower(name)
+            .split(/[^a-z0-9]+/)
+            .filter(w => w.length >= 3 && /[aeiou]/.test(w) && !OCR_HEADER_VOCAB.has(w));
+    }
+
+    // Nome de produto precisa de ao menos uma palavra de verdade (3+ letras
+    // com vogal, fora do vocabulário de cabeçalho) ou sigla conhecida.
+    function hasOCRProductWord(name) {
+        if (ocrProductWords(name).length) return true;
+        return stripAccentsLower(name).split(/[^a-z0-9]+/)
+            .some(w => OCR_PRODUCT_ACRONYMS.has(w));
+    }
+
+    function isOCRTinyItem(item) {
+        return !item || Number(item.unitPrice) < 0.50 || Number(item.totalPrice) < 0.50;
+    }
+
+    // "Claramente produto": nome com palavra(s) de produto, valor normal e
+    // nada de cabeçalho. Usado para manter item não validado pela conta em
+    // nota com vários itens (ex.: preço único lido da coluna de total).
+    function isOCRClearlyProductItem(item) {
+        if (!item || isOCRTinyItem(item) || looksLikeOCRHeaderItem(item)) return false;
+        const words = ocrProductWords(item.name);
+        if (!words.length && !hasOCRProductWord(item.name)) return false;
+        if (words.length >= 2) return true;
+        const norm = stripAccentsLower(item.name);
+        return OCR_PRODUCT_KEYWORDS.some(k => new RegExp('\\b' + k + '\\b').test(norm));
     }
 
     function ocrQtyCandidates(textWithoutMoney) {
@@ -2062,12 +2126,13 @@
 
     function buildOCRItem(nameText, moneys, fullTextForQty) {
         if (isOCRNonProductLine(nameText)) return null;
-        const name = cleanOCRProductName(nameText);
-        const letters = (name.match(/[A-Za-zÀ-ÿ]/g) || []).length;
-        if (letters < 3 || isOCRHeaderLine(nameText) || isOCRNonProductLine(name)) return null;
         const withoutMoney = fullTextForQty.replace(/(?:R\$\s*)?\d[\d.]*\s*,\s*[0-9OIl]{2,4}\b/g, ' ');
         const numbers = resolveOCRItemNumbers(moneys, ocrQtyCandidates(withoutMoney));
         if (!numbers) return null;
+        // Limpa já sabendo a quantidade, para tirar qtd grudada no nome.
+        const name = cleanOCRProductName(nameText, numbers.qty);
+        const letters = (name.match(/[A-Za-zÀ-ÿ]/g) || []).length;
+        if (letters < 3 || !hasOCRProductWord(name) || isOCRHeaderLine(nameText) || isOCRNonProductLine(name)) return null;
         return {
             name,
             qty: numbers.qty,
@@ -2109,8 +2174,14 @@
             const moneys = extractMoneyValues(line);
             const nameInLine = cleanOCRProductName(line);
             const nameLetters = (nameInLine.match(/[A-Za-zÀ-ÿ]/g) || []).length;
+            const lineHasProductWord = hasOCRProductWord(nameInLine);
 
-            if (moneys.length && nameLetters >= 3 && !isOCRHeaderLine(line)) {
+            // Fragmento de cabeçalho com valor de centavos (ex.: "data ão
+            // 1 0,06 0,06") é lixo de leitura: nem item, nem número órfão
+            // para parear com o próximo produto.
+            if (moneys.length && !lineHasProductWord && moneys.every(m => m.value < 0.50)) continue;
+
+            if (moneys.length && nameLetters >= 3 && lineHasProductWord && !isOCRHeaderLine(line)) {
                 // Linha completa; se havia descrição pendente curta (quebra em
                 // duas linhas), junta com esta.
                 let fullName = line;
@@ -2137,7 +2208,9 @@
             }
 
             // Linha sem preço: pode ser descrição (ou continuação dela).
-            if (nameLetters >= 3 && !isOCRHeaderLine(line)) {
+            // Fragmento sem palavra de produto não vira descrição pendente,
+            // para não roubar a linha de números do próximo item real.
+            if (nameLetters >= 3 && lineHasProductWord && !isOCRHeaderLine(line)) {
                 if (orphanNumeric.length) {
                     const orphan = orphanNumeric.shift();
                     if (pushItem(buildOCRItem(line, orphan.moneys, line + ' ' + orphan.line))) continue;
@@ -2146,12 +2219,22 @@
                 if (pendingDescriptions.length > 12) pendingDescriptions.shift();
             }
         }
-        // Nota/DANFE com vários itens validados pela conta: descarta item de
-        // preço único sem validação que pareça cabeçalho/imposto/total.
-        // Recibo simples (poucos itens) continua como está.
-        const validatedCount = items.filter(i => i.validated).length;
-        if (validatedCount >= 3) {
-            return items.filter(i => i.validated || !looksLikeOCRHeaderItem(i));
+        // Regra do item-lixo: em nota/DANFE com pelo menos 3 itens
+        // validados pela conta (qtd × unitário ≈ total) e de valor normal
+        // (>= R$ 0,50), a prévia só mantém item validado ou claramente de
+        // produto. Fragmento de cabeçalho, nome sem palavra de produto e
+        // valor irrisório (< R$ 0,50, ex.: "data ão" a R$ 0,06) saem da
+        // lista. Recibo simples, com poucos itens, não entra nessa regra:
+        // um item barato isolado e plausível (ex.: "Parafuso R$ 0,30")
+        // continua aparecendo para conferência.
+        const validatedNormalCount = items.filter(i =>
+            i.validated && !isOCRTinyItem(i) && hasOCRProductWord(i.name)).length;
+        if (validatedNormalCount >= 3) {
+            return items.filter(i =>
+                !isOCRTinyItem(i) &&
+                hasOCRProductWord(i.name) &&
+                !looksLikeOCRHeaderItem(i) &&
+                (i.validated || isOCRClearlyProductItem(i)));
         }
         return items;
     }
