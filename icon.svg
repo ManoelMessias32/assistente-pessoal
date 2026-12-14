@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Meu Negócio IA">
+  <rect width="512" height="512" rx="112" fill="#2563eb"/>
+  <rect x="56" y="56" width="400" height="400" rx="88" fill="#1d4ed8" opacity="0.35"/>
+  <!-- antena -->
+  <line x1="256" y1="118" x2="256" y2="162" stroke="#ffffff" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="256" cy="104" r="22" fill="#ffffff"/>
+  <!-- cabeça do robô, dentro da área segura maskable -->
+  <rect x="126" y="162" width="260" height="196" rx="52" fill="#ffffff"/>
+  <rect x="98" y="228" width="28" height="64" rx="14" fill="#bfdbfe"/>
+  <rect x="386" y="228" width="28" height="64" rx="14" fill="#bfdbfe"/>
+  <circle cx="206" cy="248" r="24" fill="#2563eb"/>
+  <circle cx="306" cy="248" r="24" fill="#2563eb"/>
+  <path d="M206 306 Q256 338 306 306" fill="none" stroke="#2563eb" stroke-width="18" stroke-linecap="round"/>
+  <!-- base / negócio -->
+  <rect x="176" y="382" width="160" height="34" rx="17" fill="#ffffff"/>
+  <circle cx="256" cy="399" r="10" fill="#16a34a"/>
+</svg>

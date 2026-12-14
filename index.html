@@ -2,7 +2,15 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Meu Negócio">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon.svg">
     <title>Meu Negócio IA | Assistente Pessoal do Seu Negócio</title>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
@@ -311,7 +319,9 @@
         @media (max-width: 768px) {
             .sidebar { position: fixed; inset: 0 auto 0 0; display: none; pointer-events: none; z-index: 1500; box-shadow: 10px 0 30px rgba(0,0,0,0.15); }
             .sidebar.open { display: flex; pointer-events: auto; }
-            .main-content { padding: 16px; }
+            .main-content { padding: 16px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+            .btn-add, .btn-add-cart, .nav-item { min-height: 44px; }
+            .btn-add, .btn-add-cart { display: inline-flex; align-items: center; justify-content: center; }
             .ai-hero-buttons { grid-template-columns: 1fr 1fr; gap: 10px; }
             .hero-btn { padding: 14px 10px; }
             .hero-icon-wrapper { width: 38px; height: 38px; font-size: 1.2rem; }
@@ -778,6 +788,12 @@
                         </div>
 
                         <div style="margin-top:8px; border-top:1px solid var(--border); padding-top:16px;">
+                            <div style="font-size:0.85rem; font-weight:800; margin-bottom:6px;">📱 Instalar app</div>
+                            <p id="install-app-hint" style="font-size:0.78rem; color:var(--text-sub); margin-bottom:12px;">Instale o Meu Negócio IA na tela inicial para abrir como aplicativo, em tela cheia.</p>
+                            <button id="install-app-btn" style="background:var(--success); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:800; cursor:pointer; width:100%; min-height:44px;" onclick="installApp()" disabled>📲 Instalar app</button>
+                        </div>
+
+                        <div style="margin-top:8px; border-top:1px solid var(--border); padding-top:16px;">
                             <div style="font-size:0.85rem; font-weight:800; margin-bottom:6px;">Backup dos dados</div>
                             <p style="font-size:0.78rem; color:var(--text-sub); margin-bottom:12px;">Exporte um arquivo JSON para guardar seus dados e importe esse arquivo para restaurar em outro navegador ou aparelho.</p>
                             <div style="display:flex; flex-direction:column; gap:10px;">
@@ -837,6 +853,7 @@
     window.confirmOCRToStock = confirmOCRToStock;
     window.confirmOCRToPayables = confirmOCRToPayables;
     window.resetAllAppData = resetAllAppData;
+    window.installApp = installApp;
     window.exportDataBackup = exportDataBackup;
     window.importDataBackup = importDataBackup;
 
@@ -846,6 +863,8 @@
         const modalOnboard = document.getElementById('modal-onboarding');
         if (modalOnboard) modalOnboard.classList.remove('active');
         renderDashboard();
+        setupPwaInstall();
+        registerServiceWorker();
     });
 
     function loadDataFromStorage() {
@@ -1833,6 +1852,75 @@
             input.value = '';
         };
         reader.readAsText(file);
+    }
+
+
+    // ---- PWA: INSTALAÇÃO E SERVICE WORKER ----
+    let deferredInstallPrompt = null;
+
+    function isAppInstalled() {
+        return window.matchMedia('(display-mode: standalone)').matches
+            || window.navigator.standalone === true;
+    }
+
+    function updateInstallUi() {
+        const btn = document.getElementById('install-app-btn');
+        const hint = document.getElementById('install-app-hint');
+        if (!btn || !hint) return;
+
+        if (isAppInstalled()) {
+            btn.disabled = true;
+            btn.style.opacity = '0.55';
+            btn.style.cursor = 'default';
+            btn.innerText = '✅ App já instalado';
+            hint.innerText = 'Você já está usando o Meu Negócio IA como aplicativo neste aparelho.';
+        } else if (deferredInstallPrompt) {
+            btn.disabled = false;
+            btn.style.opacity = '1';
+            btn.style.cursor = 'pointer';
+            btn.innerText = '📲 Instalar app';
+            hint.innerText = 'Instale o Meu Negócio IA na tela inicial para abrir como aplicativo, em tela cheia.';
+        } else {
+            btn.disabled = true;
+            btn.style.opacity = '0.55';
+            btn.style.cursor = 'default';
+            btn.innerText = '📲 Instalar app';
+            hint.innerText = 'Se o botão não liberar, use o menu do navegador (⋮ → Instalar aplicativo / Adicionar à tela inicial). A instalação precisa do app aberto por um endereço HTTPS.';
+        }
+    }
+
+    function setupPwaInstall() {
+        window.addEventListener('beforeinstallprompt', (event) => {
+            event.preventDefault();
+            deferredInstallPrompt = event;
+            updateInstallUi();
+        });
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            updateInstallUi();
+        });
+        updateInstallUi();
+    }
+
+    async function installApp() {
+        if (!deferredInstallPrompt) {
+            updateInstallUi();
+            return;
+        }
+        const promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        promptEvent.prompt();
+        try {
+            await promptEvent.userChoice;
+        } catch (e) {}
+        updateInstallUi();
+    }
+
+    function registerServiceWorker() {
+        if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {
+            // Sem service worker o app continua funcionando online normalmente.
+        });
     }
 
     function resetAllAppData() {

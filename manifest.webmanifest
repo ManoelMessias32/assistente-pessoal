@@ -1,0 +1,26 @@
+{
+  "background_color": "#f8fafc",
+  "description": "Assistente pessoal do seu negócio: vendas, estoque, clientes, contas a receber e a pagar.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "Meu Negócio IA",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "Meu Negócio",
+  "start_url": "./index.html",
+  "theme_color": "#2563eb"
+}

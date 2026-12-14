@@ -1,0 +1,53 @@
+# Meu Negócio IA
+
+Assistente pessoal do seu negócio em um único app web instalável (PWA):
+vendas, estoque, clientes, contas a receber, contas a pagar e alertas,
+com comandos por voz/chat e leitura de notas por foto (OCR).
+
+A ideia é simples: você fala ou tira uma foto, e o app organiza.
+
+## Como abrir e instalar
+
+O app é uma página web (`index.html`) com suporte a PWA. Para instalar
+no celular como aplicativo, ele precisa estar publicado em um endereço
+**HTTPS** — por exemplo, no GitHub Pages deste repositório.
+
+1. Abra o endereço publicado no Chrome do celular (Android).
+2. Toque em **Configurações → Instalar app** dentro do próprio app, ou
+   use o menu do Chrome (**⋮ → Instalar aplicativo / Adicionar à tela
+   inicial**).
+3. Depois de instalado, ele abre em tela cheia, com ícone próprio, e o
+   app abre mesmo sem internet (a leitura de foto por OCR e as fontes
+   ainda precisam de conexão).
+
+Abrir o `index.html` direto do arquivo também funciona para testar,
+mas sem instalação e sem o modo offline do PWA.
+
+## Onde ficam os dados
+
+Todos os dados (produtos, clientes, vendas, contas) ficam salvos **no
+próprio aparelho**, no `localStorage` do navegador, na chave
+`my_business_ai_data`. Nada é enviado para um servidor.
+
+Por isso, use o backup: em **Configurações**, **Exportar backup
+(JSON)** baixa um arquivo com todos os dados, e **Importar backup
+(JSON)** restaura esse arquivo em outro navegador ou aparelho. Faça
+isso antes de trocar de celular ou limpar os dados do navegador,
+porque limpar o navegador apaga os dados do app.
+
+## Limitações atuais
+
+- Sem sincronização em nuvem e sem login: cada aparelho tem seus
+  próprios dados, e a única forma de levar os dados para outro lugar é
+  o backup JSON.
+- O reconhecimento de voz depende do navegador (funciona melhor no
+  Chrome) e a leitura de notas (OCR) usa uma biblioteca carregada da
+  internet, então precisa de conexão.
+- É um PWA, não um app de loja: não está na Play Store/App Store.
+
+## Arquivos
+
+- `index.html` — o app inteiro (interface e regras).
+- `manifest.webmanifest` — dados de instalação do PWA.
+- `service-worker.js` — cache do app para abrir offline.
+- `icon.svg` — ícone do app.
