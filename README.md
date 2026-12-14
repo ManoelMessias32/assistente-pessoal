@@ -99,6 +99,20 @@ trechos: o primeiro é curto e os demais são gerados em paralelo
 enquanto ele toca, sem esperar gerar tudo para começar a falar. Ainda
 assim pode haver um pequeno atraso de rede entre escrever e falar.
 
+## Vendas por categoria
+
+Na aba **Vendas**, os produtos ficam organizados em pastas por
+categoria: a tela inicial mostra só as pastas (com a quantidade de
+produtos e de itens em estoque de cada uma), e tocar numa pasta abre
+só os produtos daquela categoria. O botão **← Voltar às categorias**
+volta para as pastas. Assim a lista não fica gigante mesmo com 100
+produtos ou mais.
+
+Para achar um produto rápido, use o campo **Buscar produto...** no
+topo da aba: a busca procura em todas as categorias e mostra em qual
+categoria cada resultado está. Limpar a busca volta para as pastas.
+Produto sem categoria aparece na pasta **Outros**.
+
 ## Preços e valor da venda
 
 - **Alterar preço digitando:** toque no preço (✏️ "toque para alterar")

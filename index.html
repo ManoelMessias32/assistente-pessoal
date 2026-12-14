@@ -315,6 +315,21 @@
         .product-item-price { font-size: 1.05rem; font-weight: 800; color: var(--success); margin-bottom: 8px; }
         .product-item-stock { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; margin-bottom: 10px; }
         .btn-add-cart { background: var(--primary); color: #fff; border: none; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
+        .vendas-search-wrap { margin-bottom: 16px; text-align: left; }
+        .vendas-search-input { width: 100%; min-height: 48px; background: var(--bg-page); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; color: var(--text-main); font-size: 1rem; outline: none; box-sizing: border-box; }
+        .vendas-search-input:focus { border-color: var(--primary); }
+        .vendas-catalog-hint { font-size: 0.78rem; color: var(--text-sub); margin: 8px 2px 0; }
+        .category-folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; text-align: left; }
+        .category-folder { min-height: 118px; background: var(--bg-page); border: 1px solid var(--border); border-radius: 16px; padding: 18px 16px; cursor: pointer; text-align: left; color: var(--text-main); font: inherit; display: flex; flex-direction: column; gap: 6px; }
+        .category-folder:active { transform: scale(0.99); }
+        .category-folder-icon { font-size: 2rem; line-height: 1; }
+        .category-folder-name { font-size: 0.95rem; font-weight: 800; line-height: 1.25; }
+        .category-folder-count { font-size: 0.78rem; color: var(--text-sub); font-weight: 700; line-height: 1.35; }
+        .vendas-folder-header { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; text-align: left; }
+        .btn-back-categories { min-height: 48px; background: var(--primary); color: #fff; border: none; border-radius: 12px; padding: 12px 16px; font-size: 0.88rem; font-weight: 800; cursor: pointer; }
+        .vendas-folder-title { font-size: 1.05rem; font-weight: 800; color: var(--primary-dark); }
+        .vendas-folder-subtitle { font-size: 0.78rem; color: var(--text-sub); font-weight: 700; margin-top: 2px; }
+        .product-item-category { display: inline-block; font-size: 0.7rem; font-weight: 800; color: var(--primary-dark); background: var(--primary-light); border-radius: 999px; padding: 3px 8px; margin-bottom: 8px; }
 
         @media (max-width: 768px) {
             .sidebar { position: fixed; inset: 0 auto 0 0; display: none; pointer-events: none; z-index: 1500; box-shadow: 10px 0 30px rgba(0,0,0,0.15); }
@@ -327,6 +342,11 @@
             .hero-icon-wrapper { width: 38px; height: 38px; font-size: 1.2rem; }
             .hero-text-block .title { font-size: 0.85rem; }
             .hero-text-block .subtitle { font-size: 0.65rem; }
+            .category-folder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            .category-folder { min-height: 112px; padding: 14px 12px; }
+            .category-folder-icon { font-size: 1.7rem; }
+            .category-folder-name { font-size: 0.88rem; }
+            .btn-back-categories { min-height: 48px; }
         }
     </style>
 </head>
@@ -618,8 +638,13 @@
             <section id="sec-vendas" class="page-section">
                 <div class="section-card">
                     <div class="section-card-header">
-                        <div class="section-card-title">🛍️ Catálogo de Produtos para Venda (Separado por Categoria)</div>
+                        <div class="section-card-title">🛍️ Catálogo de Produtos para Venda</div>
                         <button class="btn-add" onclick="openAddProductModal()">+ Adicionar ao Estoque</button>
+                    </div>
+
+                    <div class="vendas-search-wrap">
+                        <input id="vendas-search-input" class="vendas-search-input" type="search" placeholder="🔎 Buscar produto..." aria-label="Buscar produto" autocomplete="off" oninput="setVendasSearch(this.value)">
+                        <p class="vendas-catalog-hint">Toque numa categoria para ver os produtos, ou busque pelo nome.</p>
                     </div>
 
                     <div id="vendas-category-catalog-container">
@@ -890,6 +915,8 @@
     let tempOCRItems = [];
     let activeRecognition = null;
     let lastGeneratedId = 0;
+    let vendasOpenCategory = null; // pasta aberta na aba Vendas (null = pastas)
+    let vendasSearchTerm = ''; // busca na aba Vendas (vazia = sem busca)
 
     // IDs inteiros e únicos, mesmo em cadastros feitos no mesmo milissegundo.
     function generateId() {
@@ -910,6 +937,9 @@
     window.showTab = showTab;
     window.sendChatMessage = sendChatMessage;
     window.editProductPrice = editProductPrice;
+    window.openVendasCategory = openVendasCategory;
+    window.backToVendasCategories = backToVendasCategories;
+    window.setVendasSearch = setVendasSearch;
     window.updateProductCategory = updateProductCategory;
     window.completeOnboarding = completeOnboarding;
     window.submitNewClient = submitNewClient;
@@ -3162,37 +3192,163 @@
         updateVoiceSettingsUi();
     }
 
-    function renderCategoryCatalog() {
-        const catalogContainer = document.getElementById('vendas-category-catalog-container');
-        if (storeData.products.length === 0) {
-            catalogContainer.innerHTML = `<div class="empty-state">Nenhum produto no estoque. Adicione produtos pelo botão "+ Adicionar ao Estoque" ou tirando uma foto da Nota Fiscal!</div>`;
-            return;
-        }
+    const VENDAS_CATEGORY_ORDER = [
+        'Informática & Cabos',
+        'Eletrônicos & Inversores',
+        'Ferramentas & Acessórios',
+        'Vestuário & Camisas',
+        'Calças & Moda',
+        'Cosméticos & Perfumaria',
+        'Outros'
+    ];
+    const VENDAS_CATEGORY_ICONS = {
+        'Informática & Cabos': '🔌',
+        'Eletrônicos & Inversores': '⚡',
+        'Ferramentas & Acessórios': '🔧',
+        'Vestuário & Camisas': '👕',
+        'Calças & Moda': '👖',
+        'Cosméticos & Perfumaria': '🧴',
+        'Outros': '📦'
+    };
 
-        const grouped = {};
-        storeData.products.forEach(p => {
-            const cat = p.category || "Diversos";
-            if (!grouped[cat]) grouped[cat] = [];
-            grouped[cat].push(p);
+    function vendasProductCategory(prod) {
+        const cat = String((prod && prod.category) || '').trim();
+        return cat || 'Outros';
+    }
+
+    function vendasCategoryIcon(catName) {
+        return VENDAS_CATEGORY_ICONS[catName] || '📁';
+    }
+
+    function sortVendasCategories(names) {
+        return names.slice().sort((a, b) => {
+            const ia = VENDAS_CATEGORY_ORDER.indexOf(a);
+            const ib = VENDAS_CATEGORY_ORDER.indexOf(b);
+            if (ia !== -1 && ib !== -1) return ia - ib;
+            if (ia !== -1) return a === 'Outros' ? 1 : -1;
+            if (ib !== -1) return b === 'Outros' ? -1 : 1;
+            return a.localeCompare(b, 'pt-BR');
         });
+    }
 
-        catalogContainer.innerHTML = Object.keys(grouped).map(catName => `
-            <div class="category-group-box">
-                <div class="category-group-title">${escapeHtml(catName)} (${grouped[catName].length})</div>
-                <div class="product-catalog-grid">
-                    ${grouped[catName].map(p => `
+    function sortVendasProducts(products) {
+        return products.slice().sort((a, b) =>
+            String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
+    }
+
+    function vendasProductCardHtml(p, showCategory) {
+        const cat = vendasProductCategory(p);
+        return `
                         <div class="product-item-card">
                             <div>
+                                ${showCategory ? `<span class="product-item-category">${vendasCategoryIcon(cat)} ${escapeHtml(cat)}</span>` : ''}
                                 <div class="product-item-name">${escapeHtml(p.name)}</div>
                                 <button type="button" class="product-item-price" style="background:none;border:none;padding:0;cursor:pointer;text-align:left;font:inherit;" onclick="editProductPrice(${Number(p.id)})" title="Toque para alterar o preço de venda">R$ ${(Number(p.sellPrice) || 0).toFixed(2)} ✏️ <span style="font-size:0.68rem;font-weight:700;color:var(--text-sub);">toque para alterar</span></button>
                                 <div class="product-item-stock">Estoque: <strong>${Math.max(0, Math.trunc(Number(p.stock) || 0))} un</strong></div>
                             </div>
                             <button class="btn-add-cart" onclick="addProductToSaleCartById(${Number(p.id)})">+ Vender para Cliente</button>
-                        </div>
-                    `).join('')}
+                        </div>`;
+    }
+
+    function openVendasCategory(catName) {
+        vendasOpenCategory = catName || null;
+        vendasSearchTerm = '';
+        const input = document.getElementById('vendas-search-input');
+        if (input) input.value = '';
+        renderCategoryCatalog();
+    }
+
+    function backToVendasCategories() {
+        vendasOpenCategory = null;
+        vendasSearchTerm = '';
+        const input = document.getElementById('vendas-search-input');
+        if (input) input.value = '';
+        renderCategoryCatalog();
+    }
+
+    function setVendasSearch(value) {
+        vendasSearchTerm = String(value || '');
+        // Limpar a busca volta para as pastas de categorias.
+        if (!vendasSearchTerm.trim()) vendasOpenCategory = null;
+        renderCategoryCatalog();
+    }
+
+    function renderCategoryCatalog() {
+        const catalogContainer = document.getElementById('vendas-category-catalog-container');
+        if (!catalogContainer) return;
+        const products = Array.isArray(storeData.products) ? storeData.products : [];
+        if (products.length === 0) {
+            vendasOpenCategory = null;
+            catalogContainer.innerHTML = `<div class="empty-state">Nenhum produto no estoque. Adicione produtos pelo botão "+ Adicionar ao Estoque" ou tirando uma foto da Nota Fiscal!</div>`;
+            return;
+        }
+
+        const grouped = {};
+        products.forEach(p => {
+            const cat = vendasProductCategory(p);
+            if (!grouped[cat]) grouped[cat] = [];
+            grouped[cat].push(p);
+        });
+
+        // Se a pasta aberta ficou vazia (produto removido/mudou de
+        // categoria), volta para as pastas em vez de mostrar tela vazia.
+        if (vendasOpenCategory && !grouped[vendasOpenCategory]) {
+            vendasOpenCategory = null;
+        }
+
+        // Busca: procura em todas as categorias, pelo nome e categoria.
+        const searchTerm = vendasSearchTerm.trim();
+        if (searchTerm) {
+            const words = normalizeText(searchTerm).split(' ').filter(Boolean);
+            const results = sortVendasProducts(products.filter(p => {
+                const haystack = normalizeText(`${p.name || ''} ${vendasProductCategory(p)}`);
+                return words.every(word => haystack.includes(word));
+            }));
+            const header = `
+                <div class="vendas-folder-header">
+                    <button type="button" class="btn-back-categories" onclick="backToVendasCategories()">← Voltar às categorias</button>
+                    <div>
+                        <div class="vendas-folder-title">🔎 Resultados da busca</div>
+                        <div class="vendas-folder-subtitle">${results.length} ${results.length === 1 ? 'produto encontrado' : 'produtos encontrados'} para &quot;${escapeHtml(searchTerm)}&quot;</div>
+                    </div>
+                </div>`;
+            catalogContainer.innerHTML = header + (results.length
+                ? `<div class="product-catalog-grid">${results.map(p => vendasProductCardHtml(p, true)).join('')}</div>`
+                : `<div class="empty-state">Nenhum produto encontrado para &quot;${escapeHtml(searchTerm)}&quot;. Confira o nome ou toque em &quot;Voltar às categorias&quot;.</div>`);
+            return;
+        }
+
+        // Pasta aberta: só os produtos daquela categoria.
+        if (vendasOpenCategory) {
+            const catName = vendasOpenCategory;
+            const items = sortVendasProducts(grouped[catName]);
+            catalogContainer.innerHTML = `
+                <div class="vendas-folder-header">
+                    <button type="button" class="btn-back-categories" onclick="backToVendasCategories()">← Voltar às categorias</button>
+                    <div>
+                        <div class="vendas-folder-title">${vendasCategoryIcon(catName)} ${escapeHtml(catName)}</div>
+                        <div class="vendas-folder-subtitle">${items.length} ${items.length === 1 ? 'produto' : 'produtos'} nesta categoria</div>
+                    </div>
                 </div>
-            </div>
-        `).join('');
+                <div class="product-catalog-grid">${items.map(p => vendasProductCardHtml(p, false)).join('')}</div>`;
+            return;
+        }
+
+        // Tela inicial: só as pastas das categorias que têm produto.
+        catalogContainer.innerHTML = `
+            <div class="category-folder-grid">
+                ${sortVendasCategories(Object.keys(grouped)).map(catName => {
+                    const items = grouped[catName];
+                    const totalStock = items.reduce((sum, p) =>
+                        sum + Math.max(0, Math.trunc(Number(p.stock) || 0)), 0);
+                    return `
+                    <button type="button" class="category-folder" data-category="${escapeHtml(catName)}" onclick="openVendasCategory(this.dataset.category)" aria-label="Abrir categoria ${escapeHtml(catName)}">
+                        <span class="category-folder-icon">${vendasCategoryIcon(catName)}</span>
+                        <span class="category-folder-name">${escapeHtml(catName)}</span>
+                        <span class="category-folder-count">${items.length} ${items.length === 1 ? 'produto' : 'produtos'} · ${totalStock} ${totalStock === 1 ? 'item' : 'itens'} em estoque</span>
+                    </button>`;
+                }).join('')}
+            </div>`;
     }
 
     function addProductToSaleCartById(prodId) {
