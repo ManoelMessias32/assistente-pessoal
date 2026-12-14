@@ -820,10 +820,10 @@
 
                         <div style="margin-top:8px; border-top:1px solid var(--border); padding-top:16px;">
                             <div style="font-size:0.85rem; font-weight:800; margin-bottom:6px;">Backup dos dados</div>
-                            <p style="font-size:0.78rem; color:var(--text-sub); margin-bottom:12px;">Exporte um arquivo JSON para guardar seus dados e importe esse arquivo para restaurar em outro navegador ou aparelho.</p>
+                            <p style="font-size:0.78rem; color:var(--text-sub); margin-bottom:12px;">Exporte um arquivo de backup para guardar seus dados e importe esse arquivo para restaurar em outro navegador ou aparelho.</p>
                             <div style="display:flex; flex-direction:column; gap:10px;">
-                                <button style="background:var(--primary); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:800; cursor:pointer;" onclick="exportDataBackup()">⬇️ Exportar backup (JSON)</button>
-                                <button style="background:var(--bg-page); color:var(--text-main); border:1px solid var(--border); padding:12px; border-radius:12px; font-weight:800; cursor:pointer;" onclick="document.getElementById('backup-file-input').click()">⬆️ Importar backup (JSON)</button>
+                                <button style="background:var(--primary); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:800; cursor:pointer;" onclick="exportDataBackup()">⬇️ Exportar backup</button>
+                                <button style="background:var(--bg-page); color:var(--text-main); border:1px solid var(--border); padding:12px; border-radius:12px; font-weight:800; cursor:pointer;" onclick="document.getElementById('backup-file-input').click()">⬆️ Importar backup</button>
                                 <input type="file" id="backup-file-input" accept="application/json,.json" style="display:none;" onchange="importDataBackup(this)">
                             </div>
                         </div>
@@ -2420,7 +2420,7 @@
                 saveStorage();
                 alert('Backup importado com sucesso!');
             } catch (e) {
-                alert('Não consegui importar esse arquivo. Confira se é um backup JSON válido do Meu Negócio IA. Nenhum dado foi alterado.');
+                alert('Não consegui importar esse arquivo. Confira se é um backup válido do Meu Negócio IA. Nenhum dado foi alterado.');
             } finally {
                 input.value = '';
             }
