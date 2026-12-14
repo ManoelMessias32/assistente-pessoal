@@ -3,13 +3,14 @@
 // usuário ou resposta de API é cacheado aqui; os dados ficam no
 // localStorage do aparelho.
 
-const CACHE_VERSION = 'v9';
+const CACHE_VERSION = 'v10';
 const CACHE_NAME = 'meu-negocio-ia-' + CACHE_VERSION;
 
 // Caminhos relativos: funcionam na raiz e em subpasta (GitHub Pages).
 const APP_SHELL = [
   './',
   './index.html',
+  './privacidade.html',
   './manifest.webmanifest',
   './icon.svg'
 ];
@@ -68,6 +69,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   const isAppShellFile = url.pathname.endsWith('/manifest.webmanifest')
+    || url.pathname.endsWith('/privacidade.html')
     || url.pathname.endsWith('/icon.svg');
 
   if (isAppShellFile) {

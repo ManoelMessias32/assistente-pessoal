@@ -813,11 +813,11 @@
                         </div>
 
                         <div style="margin-top:8px; border-top:1px solid var(--border); padding-top:16px;">
-                            <div style="font-size:0.85rem; font-weight:800; margin-bottom:6px;">☁️ IA na nuvem (Gemini)</div>
-                            <p style="font-size:0.78rem; color:var(--text-sub); margin-bottom:12px;">Com a nuvem ligada, a foto da nota e o texto das respostas são enviados ao Google (Gemini) para ler os itens e gerar uma voz natural. A chave fica guardada na Vercel, não neste aparelho. Sem nuvem — ou se ela falhar — o app usa o leitor de foto e a voz do próprio aparelho. A nuvem só funciona no endereço da Vercel; no GitHub Pages o app fica no modo local.</p>
+                            <div style="font-size:0.85rem; font-weight:800; margin-bottom:6px;">☁️ IA na nuvem</div>
+                            <p style="font-size:0.78rem; color:var(--text-sub); margin-bottom:12px;">Com a nuvem ligada, a foto da nota, o texto da conversa e o texto das respostas são enviados ao Google (Gemini) para ler os itens, responder perguntas e gerar uma voz natural. Sem nuvem — ou se ela falhar — o app usa o leitor de foto, as respostas e a voz do próprio aparelho, e nada sai daqui. <a href="privacidade.html" target="_blank" rel="noopener" style="color:var(--primary); font-weight:700;">Política de privacidade</a></p>
                             <label style="display:flex; align-items:center; gap:10px; font-size:0.85rem; font-weight:700; margin-bottom:12px; cursor:pointer;">
                                 <input type="checkbox" id="cloud-enabled-toggle" checked onchange="saveCloudEnabled(this.checked)" style="width:20px; height:20px;">
-                                Usar IA na nuvem para ler nota e falar
+                                Usar IA na nuvem para ler nota, conversar e falar
                             </label>
                             <div class="form-group">
                                 <label for="cloud-voice-select">Voz da nuvem:</label>
@@ -926,6 +926,8 @@
     window.testCloudVoice = testCloudVoice;
     window.checkCloudStatus = checkCloudStatus;
     window.cloudReasonText = cloudReasonText;
+    window.buildCloudContext = buildCloudContext;
+    window.askCloudConversation = askCloudConversation;
     window.stopSpeaking = stopSpeaking;
     window.formatTextForSpeech = formatTextForSpeech;
     window.splitSpeechText = splitSpeechText;
@@ -1001,6 +1003,14 @@
     let voiceRecognitionCancelled = false;
     let confirmationVariantIndex = 0;
     let conversationContext = { clientName: null, productNames: [] };
+    let chatHistory = []; // últimas trocas, só em memória
+
+    function pushChatHistory(autor, texto) {
+        const clean = String(texto || '').trim().slice(0, 500);
+        if (!clean) return;
+        chatHistory.push({ autor, texto: clean });
+        if (chatHistory.length > 12) chatHistory = chatHistory.slice(-12);
+    }
 
     const CLOUD_VOICES = ['Kore', 'Aoede', 'Puck', 'Charon', 'Fenrir', 'Leda', 'Orus', 'Zephyr'];
 
@@ -1047,6 +1057,7 @@
     }
 
     function replyToUser(text, bubblePrefix) {
+        pushChatHistory('assistente', text);
         addChatBubble(`${bubblePrefix ? bubblePrefix + ' ' : ''}${text}`, 'ai');
         speakVoiceResponse(text);
     }
@@ -1336,26 +1347,23 @@
 
     // Traduz o código de erro da nuvem para linguagem simples, para o
     // Manoel (e quem for diagnosticar) saber exatamente o que conferir.
-    function cloudReasonText(code, model, httpStatus) {
-        const suffix = model ? ' (modelo tentado: ' + model + ')' : '';
-        // No erro genérico, código/HTTP vão junto para não ficar sem pista.
-        const detail = ' (código: ' + (code || 'sem_codigo')
-            + (httpStatus ? ', HTTP ' + httpStatus : '') + ')';
-        if (code === 'nuvem_nao_configurada') return 'chave não configurada na Vercel (falta a variável GEMINI_API_KEY em Production, com redeploy depois)';
-        if (code === 'chave_recusada') return 'chave recusada pelo Google (confira se a GEMINI_API_KEY na Vercel é a chave do Google AI Studio, sem espaços)';
-        if (code === 'sem_permissao') return 'o Google negou permissão para esta chave/projeto usar o Gemini (confira o projeto da chave no Google AI Studio)';
-        if (code === 'modelo_invalido') return 'modelo de IA não encontrado ou não aceito pelo Google' + suffix;
-        if (code === 'quota_excedida') return 'limite gratuito do Gemini atingido por agora (tente de novo daqui a pouco)';
-        if (code === 'muitas_requisicoes') return 'muitas chamadas seguidas (espere um minuto e tente de novo)';
-        if (code === 'tempo_esgotado') return 'a leitura na nuvem demorou demais e foi cancelada' + detail;
-        if (code === 'rede_indisponivel' || code === 'falha_rede') return 'não consegui falar com o Gemini (rede indisponível ou tempo esgotado)' + detail;
-        if (code === 'sem_itens') return 'a IA na nuvem não achou itens nessa foto';
-        if (code === 'resposta_invalida') return 'a IA respondeu algo que não consegui entender';
-        if (code === 'payload_grande' || code === 'texto_longo') return 'o envio ficou grande demais para a nuvem';
-        if (code === 'origem_nao_permitida') return 'a nuvem só aceita chamada do próprio app neste endereço';
-        if (typeof code === 'string' && code.indexOf('http_404') === 0) return 'função da nuvem não encontrada neste endereço (a nuvem só funciona no endereço da Vercel)' + detail;
-        if (typeof code === 'string' && code.indexOf('http_') === 0) return 'a nuvem respondeu com erro ' + code.slice(5) + ' neste endereço' + detail;
-        return 'nuvem indisponível neste endereço (a nuvem só funciona no endereço da Vercel, com a chave configurada)' + (code || httpStatus ? detail : '');
+    // Mensagem simples para o usuário quando a nuvem não responde.
+    // Sem código, modelo ou detalhe técnico: só o que aconteceu e o
+    // próximo passo. O detalhe técnico fica no servidor.
+    function cloudReasonText(code) {
+        if (code === 'quota_excedida' || code === 'muitas_requisicoes') {
+            return 'o limite de uso da IA foi atingido por agora. Tente de novo daqui a pouco';
+        }
+        if (code === 'tempo_esgotado') return 'a IA demorou demais para responder. Tente de novo';
+        if (code === 'rede_indisponivel' || code === 'falha_rede') {
+            return 'não consegui falar com a IA. Confira sua internet e tente de novo';
+        }
+        if (code === 'sem_itens') return 'a IA não achou itens nessa foto';
+        if (code === 'payload_grande' || code === 'texto_longo') return 'o envio ficou grande demais';
+        if (code === 'nuvem_nao_configurada' || code === 'chave_recusada' || code === 'sem_permissao') {
+            return 'a IA na nuvem ainda não está configurada neste app';
+        }
+        return 'a IA na nuvem não está disponível agora';
     }
 
     async function checkCloudStatus() {
@@ -1365,18 +1373,12 @@
             const response = await fetch(new URL('api/status', window.location.href), { method: 'GET' });
             let data = null;
             try { data = await response.json(); } catch (e) {}
-            if (!response.ok || !data || data.ok !== true) {
-                const code = (data && data.error) || ('http_' + response.status);
-                if (el) el.innerText = '⚠️ Não consegui verificar a nuvem. Motivo: ' + cloudReasonText(code) + '.';
-                return;
-            }
-            if (el) {
-                el.innerText = data.chaveConfigurada
-                    ? '✅ Chave configurada na Vercel. Modelo da nota: ' + data.modeloNota + '. Modelo da voz: ' + data.modeloVoz + '. Se a leitura ou a voz falharem, o aviso mostra o motivo (chave recusada, limite, modelo...).'
-                    : '⚠️ Chave NÃO configurada na Vercel. Adicione GEMINI_API_KEY em Settings → Environment Variables (Production) e faça Redeploy. Modelos que serão usados: nota ' + data.modeloNota + ', voz ' + data.modeloVoz + '.';
-            }
+            if (!el) return;
+            el.innerText = (response.ok && data && data.ok === true && data.chaveConfigurada)
+                ? '✅ Nuvem conectada'
+                : '⚠️ Nuvem não conectada — confira a configuração';
         } catch (e) {
-            if (el) el.innerText = '⚠️ Não consegui verificar a nuvem neste endereço. Motivo: ' + cloudReasonText(null) + '.';
+            if (el) el.innerText = '⚠️ Nuvem não conectada — confira a configuração';
         }
     }
 
@@ -1468,7 +1470,7 @@
         } catch (e) {
             if (token !== speechToken) return;
             stopCloudAudio();
-            alert('Não consegui usar a voz da nuvem agora. Motivo: ' + cloudReasonText(e && e.code, e && e.model) + '. Vou falar com a voz do aparelho.');
+            alert('Não consegui usar a voz da nuvem agora: ' + cloudReasonText(e && e.code) + '. Vou falar com a voz do aparelho.');
             speakLocally(chunks, settings);
         }
     }
@@ -1596,7 +1598,7 @@
             '• "Quem está me devendo?"',
             '• "O que tem no estoque?" ou "O que está acabando?"',
             '• "Abre clientes", "abre receber", "abre pagar", "abre alertas"',
-            'Também leio foto de nota pelo botão Escanear. Se faltar alguma informação, eu pergunto antes de registrar.'
+            'Também leio foto de nota pelo botão Escanear e respondo perguntas livres sobre o negócio, como "qual produto vende mais?" ou "o que devo repor primeiro?". Se faltar alguma informação, eu pergunto antes de registrar.'
         ].join('\n');
     }
 
@@ -1627,12 +1629,121 @@
         return false;
     }
 
+
+    // ---- CONVERSA INTELIGENTE NA NUVEM ----
+    // Pergunta livre que as regras locais não reconhecem vai para a IA,
+    // com um RESUMO do negócio (sem telefone, e-mail ou ids). A IA só
+    // responde e, no máximo, pede para abrir uma aba: quem altera dados
+    // continuam sendo os comandos locais. Com a nuvem desligada, nada
+    // sai do aparelho.
+    function parseSaleDateBr(dateStr) {
+        const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(dateStr || '').trim());
+        if (!m) return null;
+        return { day: Number(m[1]), month: Number(m[2]), year: Number(m[3]) };
+    }
+
+    function buildCloudContext() {
+        const now = new Date();
+        const today = formatCurrentDatePtBr();
+        let vendasHoje = 0;
+        let vendasMes = 0;
+        (storeData.sales || []).forEach(sale => {
+            const amount = Number(sale.amount) || 0;
+            if (sale.date === today) vendasHoje += amount;
+            const parsed = parseSaleDateBr(sale.date);
+            if (parsed && parsed.month === now.getMonth() + 1 && parsed.year === now.getFullYear()) {
+                vendasMes += amount;
+            }
+        });
+        const products = storeData.products || [];
+        const pendingPayables = (storeData.payables || []).filter(payable =>
+            normalizeText(payable.status) !== 'pago' && normalizeText(payable.status) !== 'paga');
+        const round2 = value => Math.round((Number(value) || 0) * 100) / 100;
+        return {
+            loja: String(storeData.storeName || '').slice(0, 80),
+            usuario: String(storeData.userName || '').slice(0, 80),
+            totais: {
+                vendasHoje: round2(vendasHoje),
+                vendasMes: round2(vendasMes),
+                aReceber: round2((storeData.clients || []).reduce((acc, c) => acc + (Number(c.due) || 0), 0)),
+                aPagar: round2(pendingPayables.reduce((acc, p) => acc + (Number(p.amount) || 0), 0)),
+                produtosCadastrados: products.length,
+                unidadesEmEstoque: products.reduce((acc, p) => acc + Math.trunc(Number(p.stock) || 0), 0),
+                itensAcabando: products.filter(p => (Number(p.stock) || 0) <= 3).length
+            },
+            produtos: products.slice(0, 60).map(p => ({
+                nome: String(p.name || '').slice(0, 100),
+                precoVenda: round2(p.sellPrice),
+                estoque: Math.trunc(Number(p.stock) || 0)
+            })),
+            clientesDevedores: (storeData.clients || [])
+                .filter(c => (Number(c.due) || 0) > 0)
+                .slice(0, 20)
+                .map(c => ({ nome: String(c.name || '').slice(0, 80), valor: round2(c.due) })),
+            contasProximas: pendingPayables.slice(0, 20).map(p => ({
+                descricao: String(p.supplier || p.name || 'Conta a pagar').slice(0, 100),
+                valor: round2(p.amount),
+                vencimento: String(p.dueDate || 'A definir').slice(0, 30)
+            }))
+        };
+    }
+
+    async function askCloudConversation(mensagem) {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 60000) : null;
+        let response;
+        try {
+            response = await fetch(new URL('api/conversa', window.location.href), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    mensagem: String(mensagem).slice(0, 1000),
+                    historico: chatHistory.slice(0, -1).slice(-12),
+                    contexto: buildCloudContext()
+                }),
+                signal: controller ? controller.signal : undefined
+            });
+        } finally {
+            if (timer) clearTimeout(timer);
+        }
+        if (!response.ok) throw new Error('conversa-nuvem-' + response.status);
+        const data = await response.json();
+        const resposta = String((data && data.resposta) || '').trim();
+        if (!resposta) throw new Error('conversa-nuvem-vazia');
+        const validTabs = ['vendas', 'estoque', 'clientes', 'receber', 'pagar', 'alertas', 'config'];
+        const acao = (data && data.acao && data.acao.tipo === 'abrir_aba'
+            && validTabs.includes(data.acao.aba)) ? data.acao : null;
+        return { resposta, acao };
+    }
+
+    // Pergunta livre: nuvem ligada tenta a IA; qualquer falha cai na
+    // resposta local de sempre, sem aviso técnico.
+    function replyWithCloudOrLocal(original, localFallbackText) {
+        const settings = ensureVoiceSettings();
+        if (!settings.cloudEnabled || typeof fetch !== 'function') {
+            replyToUser(localFallbackText, '🤔');
+            return;
+        }
+        const thinking = addChatBubble('💭 Pensando...', 'ai');
+        askCloudConversation(original)
+            .then(({ resposta, acao }) => {
+                if (thinking && thinking.remove) thinking.remove();
+                replyToUser(resposta, '🤖');
+                if (acao) showTab(acao.aba);
+            })
+            .catch(() => {
+                if (thinking && thinking.remove) thinking.remove();
+                replyToUser(localFallbackText, '🤔');
+            });
+    }
+
     function processAICommand(text) {
         const original = String(text || '').trim();
         if (!original) return;
         const lower = original.toLowerCase();
         const normalized = normalizeText(original);
         addChatBubble(original, 'user');
+        pushChatHistory('usuario', original);
 
         // Ajuda
         if (/\b(ajuda|comandos?|o que voce sabe fazer|o que voce faz|como funciona|o que posso (falar|pedir))\b/.test(normalized)) {
@@ -1860,7 +1971,8 @@
             return;
         }
 
-        replyToUser('Hmm, essa eu não entendi, e não registrei nada para não errar. Tente algo como: "quanto eu vendi?", "quem está me devendo?" ou "para o João, adiciona o cabo no carrinho". Se quiser, diga: o que você sabe fazer?', '🤔');
+        replyWithCloudOrLocal(original,
+            'Hmm, essa eu não entendi, e não registrei nada para não errar. Tente algo como: "quanto eu vendi?", "quem está me devendo?" ou "para o João, adiciona o cabo no carrinho". Se quiser, diga: o que você sabe fazer?');
     }
 
 
@@ -2511,27 +2623,12 @@
         return data && data.text ? data.text : '';
     }
 
-    function showOCRError(message, rawText) {
+    function showOCRError(message) {
         if (lastOCRNotice && !message.includes(lastOCRNotice)) message = lastOCRNotice + ' ' + message;
         tempOCRItems = [];
-        lastOCRRawText = rawText || '';
         const resultCard = document.getElementById('ocr-result-card');
         if (resultCard) resultCard.style.display = 'none';
         setOCRProgress(message);
-        const statusContainer = document.getElementById('ocr-status-container');
-        if (statusContainer && lastOCRRawText.trim()) {
-            const details = document.createElement('details');
-            details.style.cssText = 'margin-top:10px;text-align:left;font-size:0.72rem;color:var(--text-sub);';
-            const summary = document.createElement('summary');
-            summary.innerText = 'Ver texto lido na foto';
-            summary.style.cssText = 'cursor:pointer;font-weight:700;';
-            const pre = document.createElement('pre');
-            pre.style.cssText = 'white-space:pre-wrap;max-height:180px;overflow-y:auto;background:var(--bg-page);padding:10px;border-radius:10px;margin-top:6px;';
-            pre.innerText = lastOCRRawText.slice(0, 4000);
-            details.appendChild(summary);
-            details.appendChild(pre);
-            statusContainer.appendChild(details);
-        }
     }
 
     // ---- LEITURA NA NUVEM (Gemini via função na Vercel) ----
@@ -2554,9 +2651,9 @@
         return { imageBase64: dataUrl.split(',')[1] || '', mimeType: 'image/jpeg' };
     }
 
-    function cloudFallbackNotice(code, model, httpStatus) {
-        if (code === 'sem_itens') return 'A IA na nuvem não achou itens nessa foto, tentando o leitor do aparelho.';
-        return 'Não consegui usar a nuvem. Motivo: ' + cloudReasonText(code, model, httpStatus) + '. Usando o leitor do aparelho.';
+    function cloudFallbackNotice(code) {
+        if (code === 'sem_itens') return 'A IA não achou itens nessa foto. Tentando o leitor do aparelho.';
+        return 'Não consegui usar a IA agora: ' + cloudReasonText(code) + '. Usando o leitor do aparelho.';
     }
 
     async function readInvoiceWithCloud(img) {
@@ -2650,7 +2747,7 @@
                 document.getElementById('ocr-result-card').style.display = 'block';
                 return;
             } catch (e) {
-                lastOCRNotice = cloudFallbackNotice(e && e.code, e && e.model, e && e.httpStatus);
+                lastOCRNotice = cloudFallbackNotice(e && e.code);
             }
         }
         await processImageOCRLocal(img);
@@ -2760,7 +2857,7 @@
         const container = document.getElementById('ocr-parsed-list');
         const grandTotal = tempOCRItems.reduce((acc, i) => acc + (Number(i.totalPrice) || 0), 0);
         const sourceBadge = lastOCRSource === 'cloud'
-            ? `<div style="font-size:0.75rem; font-weight:800; color:var(--primary); margin-bottom:8px;">☁️ Lido com IA na nuvem — confira antes de salvar</div>`
+            ? `<div style="font-size:0.75rem; font-weight:800; color:var(--primary); margin-bottom:8px;">☁️ Lido com IA — confira antes de salvar</div>`
             : (lastOCRNotice ? `<div style="font-size:0.75rem; font-weight:700; color:var(--text-sub); margin-bottom:8px;">${escapeHtml(lastOCRNotice)}</div>` : '');
         container.innerHTML = sourceBadge + `<strong style="font-size:0.9rem;">📦 ${tempOCRItems.length} ${tempOCRItems.length === 1 ? 'produto reconhecido' : 'produtos reconhecidos'} na nota:</strong><br><span style="font-size:0.75rem; color:var(--text-sub);">Confira nome, quantidade e preço de cada item — dá para corrigir ou remover antes de confirmar. Ao salvar no estoque, o preço de venda inicial será igual ao custo lido.</span><br><br>` +
             tempOCRItems.map((i, idx) => `
@@ -2785,8 +2882,7 @@
                     </div>
                 </div>
             `).join('') +
-            `<div style="display:flex; justify-content:space-between; font-weight:800; color:var(--text-main); padding:10px 4px 2px; border-top:1px solid var(--border); margin-top:4px;"><span>Total geral</span><span style="color:var(--success);">R$ ${grandTotal.toFixed(2)}</span></div>` +
-            (lastOCRRawText.trim() ? `<details style="margin-top:8px;font-size:0.72rem;color:var(--text-sub);text-align:left;"><summary style="cursor:pointer;font-weight:700;">Ver texto lido na foto</summary><pre style="white-space:pre-wrap;max-height:180px;overflow-y:auto;background:var(--bg-page);padding:10px;border-radius:10px;margin-top:6px;">${escapeHtml(lastOCRRawText.slice(0, 4000))}</pre></details>` : '');
+            `<div style="display:flex; justify-content:space-between; font-weight:800; color:var(--text-main); padding:10px 4px 2px; border-top:1px solid var(--border); margin-top:4px;"><span>Total geral</span><span style="color:var(--success);">R$ ${grandTotal.toFixed(2)}</span></div>`;
     }
 
     function confirmOCRToStock() {
@@ -3181,6 +3277,7 @@
         bubble.innerText = msg;
         chat.appendChild(bubble);
         chat.scrollTop = chat.scrollHeight;
+        return bubble;
     }
 
     function saveUserName(val) { if (val) { storeData.userName = val; saveStorage(); } }

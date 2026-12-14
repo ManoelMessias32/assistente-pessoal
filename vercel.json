@@ -1,1 +1,13 @@
-{"functions":{"api/ler-nota.js":{"maxDuration":60},"api/voz.js":{"maxDuration":60}}}
+{
+  "functions": {
+    "api/ler-nota.js": {
+      "maxDuration": 60
+    },
+    "api/voz.js": {
+      "maxDuration": 60
+    },
+    "api/conversa.js": {
+      "maxDuration": 60
+    }
+  }
+}
